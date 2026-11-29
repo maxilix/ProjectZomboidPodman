@@ -26,3 +26,19 @@ log_debug() { _pzp_log DEBUG "$@"; }
 log_info() { _pzp_log INFO "$@"; }
 log_warn() { _pzp_log WARN "$@"; }
 log_error() { _pzp_log ERROR "$@"; }
+
+# Log an error, then exit 1 after FATAL_DELAY seconds (default 60). A restart
+# policy would otherwise restart at once, in a loop that buries the message.
+# Idea from romainlts.
+fatal() {
+  log_error "$@"
+  local delay="${FATAL_DELAY:-60}"
+  if [[ ! "$delay" =~ ^[0-9]{1,4}$ ]]; then
+    delay=60
+  fi
+  log_error "exiting in ${delay}s"
+  # In the background, so a SIGTERM trap runs at once, not after the sleep.
+  sleep "$delay" &
+  wait "$!" || true
+  exit 1
+}

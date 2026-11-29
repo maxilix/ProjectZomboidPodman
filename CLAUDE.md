@@ -174,15 +174,22 @@ pzp/
 
 ### 4.4 Variables d'environnement (noms de référence)
 
-`SERVER_NAME` (regex `^[A-Za-z0-9_-]+$`), `ADMIN_USERNAME`, `ADMIN_PASSWORD[_FILE]`,
+`SERVER_NAME=servertest` (regex `^[A-Za-z0-9_-]+$`), `ADMIN_USERNAME=admin` (même regex), `ADMIN_PASSWORD[_FILE]`,
 `SERVER_PASSWORD[_FILE]`, `RCON_PASSWORD[_FILE]`, `RCON_PORT=27015`, `GAME_PORT=16261`,
 `UDP_PORT=16262`, `BIND_IP` (vide = pas de `-ip`, F25), `STEAM_BRANCH` (vide = public),
 `STEAM_BRANCH_PASSWORD`, `UPDATE_ON_START=false`, `STEAMCMD_VALIDATE=false`,
 `USE_STEAM=true`, `STEAM_VAC=true`, `MAX_MEMORY` (obligatoire, ex. `6g`), `MIN_MEMORY`,
 `JVM_GC=G1GC`, `JVM_EXTRA_ARGS`, `WORKSHOP_ITEMS`, `MODS`, `MAPS`, `MODS_PREDOWNLOAD=true`,
-`SHUTDOWN_TIMEOUT=120`, `SHUTDOWN_WARN_SECONDS=0`, `FIRST_RUN_TIMEOUT=900`, `TZ`,
+`SHUTDOWN_TIMEOUT=120`, `SHUTDOWN_WARN_SECONDS=0`, `FIRST_RUN_TIMEOUT=900`, `FATAL_DELAY=60`, `TZ` (zone tzdata, vérifiée),
 `LOG_LEVEL=info` (`debug`, `info`, `warn`, `error` ; logs `[pzp]` uniquement, pas ceux du jeu).
 Surcharges `.ini` génériques : `PZ_INI_<Clé>=valeur` (ex. `PZ_INI_MaxPlayers=8`).
+
+Défauts et règles de validation : `container/lib/env.sh` (source de vérité) ; une valeur vide = défaut ;
+**toute variable lue par le code de `container/` doit avoir une ligne `_env_default` dans `env_defaults`**,
+précédée d'au moins une ligne de commentaire qui la décrit (la valeur elle-même reste active, pas en commentaire) ;
+`tests/unit/env.bats` vérifie la présence du défaut, pas celle de la description (relecture). La règle porte sur
+le code, pas sur le `.env` de l'utilisateur : une variable inconnue dans son `.env` n'est pas signalée (choix assumé) ;
+ports 1024–65535 (l'utilisateur `pzp` ne peut pas lier en dessous), `GAME_PORT` ≠ `UDP_PORT`, booléens `true`/`false` stricts.
 
 Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul nom par réglage.
 
@@ -231,7 +238,7 @@ Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul n
 **Mettre à jour cette section à la fin de chaque étape** (statut + ligne « Prochaine étape ») :
 c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fait, 🔄 en cours, ⏳ à faire.
 
-**Prochaine étape : M1.3 — validation des variables + `FATAL_DELAY`.**
+**Prochaine étape : M1.4 — secrets (`*_FILE`, variable, généré/persisté/affiché une fois).**
 
 1. ✅ **M0 — Squelette** (pas de CI : dépôt local pour l'instant ; `make lint`/`make test` dans l'image d'outils).
    - ✅ M0.1 `.gitignore`, `NOTICE`
@@ -240,7 +247,7 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
 2. 🔄 **M1 — Cycle de vie**. Critère : tous les scénarios d'arrêt passent contre le faux serveur.
    - ✅ M1.1 `lib/log.sh` (préfixe `[pzp]`, niveau, horodatage ISO, sur stderr, filtre `LOG_LEVEL`) + `tests/unit/log.bats`
    - ✅ M1.2 `tests/fake-pz/ProjectZomboid64` (SERVER STARTED, `save`/`World saved`, `quit` ; `FAKE_PZ_CRASH_AFTER`, `FAKE_PZ_QUIT=hang`, `FAKE_PZ_SIGTERM=ignore`, invite mot de passe admin, fichiers 1er lancement) + `tests/unit/fake-pz.bats`
-   - ⏳ M1.3 validation des variables + `FATAL_DELAY`
+   - ✅ M1.3 `lib/env.sh` (défauts + validation, toutes les erreurs d'un coup), `fatal()` + `FATAL_DELAY` dans `log.sh`, entrypoint provisoire qui valide ; `tests/unit/env.bats` ; vérifié dans l'image (tzdata, SIGTERM pendant la pause)
    - ⏳ M1.4 secrets (`*_FILE`, variable, généré/persisté/affiché une fois)
    - ⏳ M1.5 `lib/steamcmd.sh` (install ×3, succès = fichiers présents, buildid, MAJ opt-in ; faux `steamcmd` en test)
    - ⏳ M1.6 lancement direct, groupe de processus, FIFO, `-nosteam` si `USE_STEAM=false`
@@ -249,7 +256,7 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
    - ⏳ M1.9 `pzp-console`
 3. ⏳ **M1b — Essai réel anticipé** (on teste le plus tôt possible) : lancement manuel du vrai serveur pour trancher `tini`, F25 (bind sans `-ip`), `-nosteam` vs `-Dzomboid.steam=0`, IP source avec pasta ; **récupérer les fixtures `.ini`/SandboxVars** (aucun fichier existant disponible).
 4. ⏳ **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur les fixtures de M1b ; ajouter un `ruff.toml` (choix de règles explicite) avec le premier fichier Python ; `SaveWorldEveryMinutes=60` par défaut (§4.3.5).
-5. ⏳ **M3 — Quadlet** : `.container`/`.volume`, doc rootless ; test réel : `systemctl --user stop pzp` → `World saved` dans le log ; connexion Steam **et** `-nosteam`.
+5. ⏳ **M3 — Quadlet** : `.container`/`.volume`, doc rootless ; test réel : `systemctl --user stop pzp` → `World saved` dans le log ; connexion Steam **et** `-nosteam` ; `quadlet/pzp.env.example` (toutes les variables commentées, pour `EnvironmentFile=`/`env_file:`) + test : chaque variable de `env_defaults` y figure.
 6. ⏳ **M4 — Sauvegarde/restauration** : `pzp-backup` (RCON `save`, attente, `tar` tolérant au code 1, `.part` puis rename, rotation), timer Quadlet, `pzp-restore`.
 7. ⏳ **M5 — Mods** : pré-téléchargement, normalisation `\`, mode sans Steam (copie vers `/data/mods`, mods à installer à la main par les joueurs).
 8. ⏳ **M6 — Vérification des faits [?]** restants du §2 et mise à jour du tableau.
@@ -257,9 +264,9 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
 
 ### Notes de reprise (points ouverts à ne pas oublier)
 
-- `LOG_LEVEL` invalide : `log.sh` affiche alors tout (y compris debug) ; la validation (M1.3) doit le rejeter.
 - Faux serveur : `quit` n'affiche **pas** `World saved` (l'entrypoint doit se fier au code de sortie) ; il ne réécrit pas le `.ini` (F6) ; à compléter en M1.7 si besoin (ex. `save` sans réponse).
 - M1.6 : un processus lancé avec `&` par un bash non interactif ignore SIGINT/SIGQUIT → en tenir compte pour le lancement de la JVM (groupe dédié via `setsid`).
+- M1.4 : les variables secrètes (`*_PASSWORD`, `*_FILE`) devront être déclarées (défaut vide) pour passer le test « every upper-case variable … has a default », ou ce test devra lire aussi la liste de `secrets.sh`.
 - `rcon -p <mot de passe>` rend le secret visible dans `ps` : utiliser un fichier de config ou une variable d'environnement pour le healthcheck/backup (à vérifier dans `rcon --help`).
 - La mise à jour automatique de SteamCMD (~42 Mo au build) ne peut pas être vérifiée par checksum : seul le tarball initial l'est.
 
