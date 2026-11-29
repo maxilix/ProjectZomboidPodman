@@ -1,0 +1,4 @@
+# The image only needs container/: exclude everything else from the build
+# context (git history, docs, local world data).
+*
+!container/

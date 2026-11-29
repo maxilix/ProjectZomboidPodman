@@ -129,7 +129,7 @@ pzp/
 - `rcon-cli` (gorcon) **avec vérification SHA256**.
 - Utilisateur `pzp` **UID/GID 1000 fixe**, `USER pzp` dans l'image : le conteneur ne démarre **jamais en root**.
 - Le jeu n'est **pas** dans l'image : il est installé dans un volume (`/opt/pz`). Image petite, MAJ du jeu indépendante de l'image.
-- `STOPSIGNAL SIGTERM`, `ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/opt/pzp/entrypoint.sh"]` — **[?]** valider que `tini -g` ne casse pas la séquence `quit` (il propage au groupe) ; sinon tini sans `-g` et l'entrypoint gère le groupe.
+- `STOPSIGNAL SIGTERM`, `ENTRYPOINT ["/usr/bin/tini", "--", "/opt/pzp/entrypoint.sh"]` — **sans `-g`** : la JVM est dans son propre groupe (donc `-g` ne l'atteint pas) et `-g` tuerait les auxiliaires de l'entrypoint (ex. le lecteur de log qui attend `World saved`). Transmission de SIGTERM par tini vérifiée (M0.3) ; scénario complet à tester en M1.
 
 ### 4.2 Volumes et chemins
 

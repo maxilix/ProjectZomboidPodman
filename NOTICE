@@ -15,3 +15,12 @@ copyright and license. Each adapted file also carries a comment of the
 form "# Adapted from <repo>/<file> (MIT)".
 
 (none yet)
+
+Bundled binaries
+----------------
+
+The server image includes these third-party programs, unmodified:
+
+- rcon-cli 0.10.3 (https://github.com/gorcon/rcon-cli)
+  Copyright (c) 2022 Pavel Korotkiy (outdead), MIT License.
+  License text in the image: /usr/share/doc/rcon-cli/LICENSE
