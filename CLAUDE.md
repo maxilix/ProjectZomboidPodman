@@ -178,7 +178,8 @@ pzp/
 `STEAM_BRANCH_PASSWORD`, `UPDATE_ON_START=false`, `STEAMCMD_VALIDATE=false`,
 `USE_STEAM=true`, `STEAM_VAC=true`, `MAX_MEMORY` (obligatoire, ex. `6g`), `MIN_MEMORY`,
 `JVM_GC=G1GC`, `JVM_EXTRA_ARGS`, `WORKSHOP_ITEMS`, `MODS`, `MAPS`, `MODS_PREDOWNLOAD=true`,
-`SHUTDOWN_TIMEOUT=120`, `SHUTDOWN_WARN_SECONDS=0`, `FIRST_RUN_TIMEOUT=900`, `TZ`.
+`SHUTDOWN_TIMEOUT=120`, `SHUTDOWN_WARN_SECONDS=0`, `FIRST_RUN_TIMEOUT=900`, `TZ`,
+`LOG_LEVEL=info` (`debug`, `info`, `warn`, `error` ; logs `[pzp]` uniquement, pas ceux du jeu).
 Surcharges `.ini` génériques : `PZ_INI_<Clé>=valeur` (ex. `PZ_INI_MaxPlayers=8`).
 
 Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul nom par réglage.
@@ -228,14 +229,14 @@ Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul n
 **Mettre à jour cette section à la fin de chaque étape** (statut + ligne « Prochaine étape ») :
 c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fait, 🔄 en cours, ⏳ à faire.
 
-**Prochaine étape : M1.1 — `container/lib/log.sh` + premiers tests bats.**
+**Prochaine étape : M1.2 — `tests/fake-pz` (faux serveur).**
 
 1. ✅ **M0 — Squelette** (pas de CI : dépôt local pour l'instant ; `make lint`/`make test` dans l'image d'outils).
    - ✅ M0.1 `.gitignore`, `NOTICE`
    - ✅ M0.2 `tests/Containerfile.dev`, `Makefile`, `tests/lint.sh`, `tests/run-tests.sh` (+ mypy, hadolint)
    - ✅ M0.3 `Containerfile` (SteamCMD amorcé, rcon-cli, tini sans `-g`, `USER 1000:1000`), `.containerignore`, `entrypoint.sh` provisoire
-2. ⏳ **M1 — Cycle de vie**. Critère : tous les scénarios d'arrêt passent contre le faux serveur.
-   - ⏳ M1.1 `lib/log.sh` (préfixe `[pzp]`, niveau, horodatage ISO)
+2. 🔄 **M1 — Cycle de vie**. Critère : tous les scénarios d'arrêt passent contre le faux serveur.
+   - ✅ M1.1 `lib/log.sh` (préfixe `[pzp]`, niveau, horodatage ISO, sur stderr, filtre `LOG_LEVEL`) + `tests/unit/log.bats`
    - ⏳ M1.2 `tests/fake-pz` (SERVER STARTED, `save`/`World saved`, `quit` ; modes crash, `quit` bloqué, SIGTERM ignoré, attente mot de passe admin)
    - ⏳ M1.3 validation des variables + `FATAL_DELAY`
    - ⏳ M1.4 secrets (`*_FILE`, variable, généré/persisté/affiché une fois)
@@ -254,6 +255,7 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
 
 ### Notes de reprise (points ouverts à ne pas oublier)
 
+- `LOG_LEVEL` invalide : `log.sh` affiche alors tout (y compris debug) ; la validation (M1.3) doit le rejeter.
 - `rcon -p <mot de passe>` rend le secret visible dans `ps` : utiliser un fichier de config ou une variable d'environnement pour le healthcheck/backup (à vérifier dans `rcon --help`).
 - La mise à jour automatique de SteamCMD (~42 Mo au build) ne peut pas être vérifiée par checksum : seul le tarball initial l'est.
 
