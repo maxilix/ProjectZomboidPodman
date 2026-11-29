@@ -18,5 +18,11 @@ RUN tar -xzf /tmp/ruff.tar.gz -C /usr/local/bin --strip-components=1 \
       ruff-x86_64-unknown-linux-gnu/ruff \
  && rm /tmp/ruff.tar.gz
 
+ARG HADOLINT_VERSION=2.15.1
+ARG HADOLINT_SHA256=c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
+ADD --chmod=0755 --checksum=sha256:${HADOLINT_SHA256} \
+    https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64 \
+    /usr/local/bin/hadolint
+
 ENV PYTHONDONTWRITEBYTECODE=1
 WORKDIR /src

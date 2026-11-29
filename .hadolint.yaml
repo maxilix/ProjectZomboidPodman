@@ -1,0 +1,6 @@
+# hadolint configuration, read from the repository root by tests/lint.sh.
+ignored:
+  # Exact apt versions break the build as soon as Debian publishes a fix and
+  # drops the old version from its mirror. Debian stable only receives bug
+  # and security fixes, so unpinned packages from trixie are acceptable.
+  - DL3008
