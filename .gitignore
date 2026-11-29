@@ -1,0 +1,15 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and local environment files
+*.env
+secrets/
+
+# World data and archives from local test runs
+/data/
+/backups/
