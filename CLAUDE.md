@@ -1,0 +1,267 @@
+# CLAUDE.md — PZP (Project Zomboid Podman)
+
+Ce fichier guide Claude Code (et tout contributeur) sur le projet **PZP** : un serveur dédié
+**Project Zomboid Build 42** conçu d'abord pour **Podman rootless + Quadlet/systemd**, qui reprend
+les bonnes idées de 15 dépôts existants et corrige leurs défauts.
+
+Les fiches détaillées des dépôts étudiés sont dans `docs/references/`. Lis la fiche concernée
+avant de reprendre une idée ou du code d'un dépôt.
+
+---
+
+## 1. Objectif
+
+Fournir une image OCI et des unités Quadlet qui permettent de :
+
+- installer et faire tourner un serveur dédié PZ B42 (app Steam `380870`, connexion anonyme) ;
+- en mode **Steam** (par défaut) ou **sans Steam** (`-nosteam`) ;
+- sous **Podman rootless** sans `sudo`, avec des fichiers de données lisibles par l'utilisateur hôte ;
+- **sans jamais perdre le monde** à l'arrêt (arrêt propre garanti et testé) ;
+- avec des mises à jour **contrôlées** (jamais de mise à jour surprise au redémarrage) ;
+- avec sauvegardes, restauration et gestion des mods B42.
+
+### Hors périmètre (pour l'instant)
+
+- Panel web (voir PZ-SM, pepenotti, romainlts pour plus tard).
+- Bot Discord, déploiement cloud/Terraform (voir lucbece).
+- ARM64 (pas de binaires serveur ARM officiels ; l'émulation FEX d'EthanHand n'est pas un objectif).
+- Docker : doit fonctionner, mais n'est pas la cible de conception ni de test principale.
+
+---
+
+## 2. Faits B42 établis (base de conception)
+
+Niveau de confiance : **[M]** mesuré par un dépôt sur un vrai serveur, **[R]** reproduit par nous,
+**[C]** convergent dans plusieurs dépôts, **[?]** à vérifier avant de s'appuyer dessus.
+
+| # | Fait | Source |
+|---|---|---|
+| F1 | B42 est la branche Steam `public` depuis le 29/07/2026. `unstable` n'existe plus (elle revient lors des cycles bêta). Branches connues : `legacy41`, `42.19`. | [C] Danixu, romainlts, meshi, Jefersonnnn |
+| F2 | `start-server.sh` du jeu **ne fait pas `exec`** : il lance `./ProjectZomboid64 "$@"` sous `LD_PRELOAD=libjsig.so` puis fait **toujours `exit 0`**. | [M] pepenotti |
+| F3 | Envoyer SIGTERM au PID de `start-server.sh` tue bash et laisse la JVM orpheline ; elle sera tuée par SIGKILL avec le conteneur → **pas de sauvegarde**. | [R] reproduit avec un script équivalent |
+| F4 | `quit` (stdin ou RCON) sauvegarde et quitte avec le code 0 en ~9 s sur un petit monde. `save` affiche `World saved`. | [M] pepenotti, test d'intégration f0rkz |
+| F5 | Le `.ini` serveur n'a **pas de saut de ligne final**. Ajouter une clé avec `>>` la colle à la dernière ligne (`ChatMessageSlowModeTime=3AntiCheatProtectionType21=true`). | [M] pepenotti (Windows), nikitapilgrim (Linux B42.21) ; [R] bug reproduit sur Danixu, romainlts, jsknnr |
+| F6 | Le serveur **réécrit tout le `.ini`** au démarrage, sur `changeoption` et `reloadoptions` : clés inconnues et commentaires utilisateur supprimés. Une valeur mal formée est journalisée (`IntegerConfigOption.parse()`) et ignorée. | [M] pepenotti |
+| F7 | `UPnP=true` par défaut (à forcer à `false` en conteneur). `SaveWorldEveryMinutes=0` par défaut. `BackupsOnStart=true`. | [M] pepenotti |
+| F8 | `AntiCheatProtectionType21` n'existe plus en B42 (remplacé par `AntiCheatSafety`, `AntiCheatSpeed`…). | [C] nikitapilgrim |
+| F9 | `Mods=` en B42 exige un **antislash devant chaque ID** : `Mods=\damnlib;\autremod`. Sans `\`, rien ne se charge, sans erreur. Dans `mod.info`, `require=\A,\B,`. | [C] Jefersonnnn, Danixu, pepenotti |
+| F10 | Mods B42 : dossiers par version (`42/`, `42.13/`, `common/`), parfois `mod.info` seulement dans `common/`. | [C] ARCHA1E |
+| F11 | Le serveur ne télécharge les mods Workshop **qu'au démarrage**. Si un auteur publie une MAJ, les clients (mis à jour par Steam) ne peuvent plus entrer → redémarrage nécessaire. Le téléchargeur intégré est lent (~100 Ko/s). | [C] lucbece, nikitapilgrim |
+| F12 | `vmArgs` par défaut de `ProjectZomboid64.json` : `-Djava.awt.headless=true -Xmx8g -Dzomboid.steam=1 -Dzomboid.znetlog=1 -Djava.library.path=linux64/ -Djava.security.egd=file:/dev/urandom -XX:+UseZGC -XX:-OmitStackTraceInFastThrow`. Pas de `-Xms`. | [M] pepenotti |
+| F13 | ZGC avec `-Xms = -Xmx` réserve tout le heap d'un coup (mémoire partagée). G1GC fait grandir le heap à la demande. | [C] Jefersonnnn, nikitapilgrim |
+| F14 | `steamcmd app_update` validate **réécrit** `ProjectZomboid64.json` → les réglages JVM doivent être réappliqués à chaque démarrage. | [C] jsknnr, Jefersonnnn, nikitapilgrim |
+| F15 | Première installation : `ERROR! Failed to install app '380870' (Missing configuration)` puis succès au 2ᵉ essai. Code retour SteamCMD non fiable → vérifier la présence des fichiers. Branche inexistante → aussi `Missing configuration`. | [M] pepenotti ; [C] Danixu, romainlts, Jefersonnnn |
+| F16 | Pas de pinning de build exact en anonyme : `download_depot` échoue (« missing license for depot »). Seule solution reproductible : snapshot du volume d'installation. | [C] romainlts |
+| F17 | Sans `-adminpassword`, un monde neuf **bloque sur stdin** (`Enter new administrator password`). Avec, le mot de passe est **réappliqué à chaque démarrage** et visible dans `ps`. | [M] pepenotti |
+| F18 | Ligne « prêt » : `*** SERVER STARTED ***` (~76 s à froid), suivie de `RCON: listening on port 27015` si `RCONPassword` est non vide. Les marqueurs de log restent en anglais. | [M] pepenotti |
+| F19 | `-Duser.language=en -Duser.country=US` met les commentaires `.ini`/sandbox en anglais. | [M] pepenotti |
+| F20 | Ports : UDP 16261 (Steam) et UDP 16262 (RakNet/connexion directe). Publier le **même numéro dedans et dehors** (le serveur annonce son propre port). | [C] pepenotti, ARCHA1E, Jefersonnnn |
+| F21 | `<name>_SandboxVars.lua` est lu puis réécrit à chaque démarrage ; une valeur modifiée à l'arrêt survit. | [M] pepenotti |
+| F22 | `-modfolders` est rejeté par 42.20.4 (« unknown option ») : bruit dans le log. | [C] lucbece — [?] impact exact |
+| F23 | Le lanceur `ProjectZomboid64` accepte des options JVM avant `--` et les options jeu après (`start-server.sh -Xmx4g -- -servername x`). | [C] meshi, zicstardust, tamara — [?] précédence face au JSON |
+| F24 | `-Drconlo=true` lie RCON à 127.0.0.1. | [C] ARCHA1E — [?] |
+| F25 | « PZ ne peut pas se lier à 0.0.0.0 » d'après Renegade/jsknnr/Jefersonnnn, mais f0rkz ne passe pas `-ip` et son test d'intégration passe. | [?] |
+| F26 | `-beta public` : Danixu dit que ça ne fait rien, ARCHA1E dit qu'il faut le passer pour revenir de force à la branche publique. | [?] |
+
+Avant d'ajouter un fait à ce tableau : le mesurer (log, test) et noter comment.
+
+---
+
+## 3. Défauts récurrents à NE PAS reproduire
+
+1. **SIGTERM vers `start-server.sh`** (romainlts ; repli de Jefersonnnn/Renegade) → JVM orpheline, monde perdu.
+2. **bash comme PID 1 sans `trap`** (meshi, zicstardust, tamara) → SIGTERM ignoré, puis SIGKILL.
+3. **Ajout de clé `.ini` avec `>>`** sans gérer l'absence de saut de ligne final (Danixu, romainlts, jsknnr).
+4. **`set -e` + `tar` qui renvoie 1** (« fichier modifié pendant la lecture ») → le service de sauvegarde meurt (romainlts, reproduit).
+5. **Mise à jour du jeu à chaque démarrage** par défaut (f0rkz, romainlts, jsknnr avec `validate`).
+6. **`chown -R` du jeu (~7 Go) à chaque démarrage** (Danixu, romainlts, zicstardust) ; `chmod -R 777` (meshi).
+7. **Délai d'arrêt de 10 s** laissé par défaut (Podman/Docker) ; `TimeoutStopSec` systemd trop court.
+8. **Healthcheck sans valeur** : `nc -z -u` sur UDP (Danixu).
+9. **Mots de passe par défaut** (`admin`/`admin`, RCON publié sur l'hôte — meshi) ; mot de passe aléatoire jamais affiché (zicstardust).
+10. **Boucle SteamCMD infinie** sur erreur (zicstardust).
+11. **Clés B41 obsolètes** écrites dans l'`.ini` (jsknnr : `AntiCheatProtectionType21`).
+12. **Regex `sed` basiques avec `+`** qui ne matchent jamais (tamara : `[0-9]+` sans `-E`).
+13. **Mods sans `\`** en B42 (meshi, jsknnr ne normalisent pas).
+14. **Binaires téléchargés sans somme de contrôle** (rcon-cli, steamcmd, Zulu JRE « dernière version »).
+15. **Variables ignorées en silence** (zicstardust : `server.ini` en dur malgré `SERVER_NAME`).
+16. **README périmés** sur la branche par défaut (f0rkz : « public = B41 »).
+
+---
+
+## 4. Architecture cible
+
+```
+pzp/
+├── CLAUDE.md
+├── README.md                 # utilisateur final (FR), démarrage rapide Quadlet
+├── LICENSE                   # MIT (voir §8)
+├── Containerfile
+├── container/
+│   ├── entrypoint.sh         # PID 1 : supervision, signaux, cycle de vie
+│   ├── lib/                  # fonctions bash sourcées (log, steamcmd, mods…)
+│   ├── pzp_config.py         # édition .ini / SandboxVars / ProjectZomboid64.json
+│   ├── pzp-console           # envoie une commande sur la FIFO console
+│   ├── pzp-backup            # sauvegarde à chaud (save → tar → rotation)
+│   ├── pzp-restore
+│   └── pzp-mods              # téléchargement/normalisation des mods
+├── quadlet/
+│   ├── pzp.container
+│   ├── pzp-data.volume
+│   ├── pzp-install.volume
+│   ├── pzp-backup.container + pzp-backup.timer
+│   └── pzp-modcheck.container + pzp-modcheck.timer   (phase 2)
+├── compose.yaml              # alternative podman-compose / docker compose
+├── tests/
+│   ├── unit/                 # bats (bash) + pytest (python)
+│   ├── fake-pz/              # faux serveur qui simule logs, stdin, quit (idée pepenotti)
+│   └── integration.sh        # vrai téléchargement Steam (idée f0rkz), manuel/CI nightly
+├── docs/
+│   ├── references/           # une fiche par dépôt étudié
+│   ├── podman.md             # rootless, UID, SELinux, réseau pasta
+│   └── operations.md         # MAJ, sauvegarde, restauration, mods
+└── Makefile
+```
+
+### 4.1 Image
+
+- Base : `debian:trixie-slim` **épinglée par digest**. Paquets : `ca-certificates lib32gcc-s1 lib32stdc++6 python3 tini locales procps tzdata`.
+- SteamCMD : tarball Valve, amorcé au build (`steamcmd.sh +quit`), lien `~/.steam/sdk64/steamclient.so`.
+- `rcon-cli` (gorcon) **avec vérification SHA256**.
+- Utilisateur `pzp` **UID/GID 1000 fixe**, `USER pzp` dans l'image : le conteneur ne démarre **jamais en root**.
+- Le jeu n'est **pas** dans l'image : il est installé dans un volume (`/opt/pz`). Image petite, MAJ du jeu indépendante de l'image.
+- `STOPSIGNAL SIGTERM`, `ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/opt/pzp/entrypoint.sh"]` — **[?]** valider que `tini -g` ne casse pas la séquence `quit` (il propage au groupe) ; sinon tini sans `-g` et l'entrypoint gère le groupe.
+
+### 4.2 Volumes et chemins
+
+| Chemin conteneur | Volume | Contenu | Sauvegarder ? |
+|---|---|---|---|
+| `/opt/pz` | `pzp-install` | jeu + `steamapps/workshop` | Non (reconstructible ; snapshot optionnel F16) |
+| `/data` | `pzp-data` | `-cachedir` : `Server/`, `Saves/`, `db/`, `Logs/`, `backups/` | **Oui** |
+| `/home/pzp/Steam` | dans `pzp-install` (lien) | état SteamCMD (manifests → MAJ en delta, idée ARCHA1E) | Non |
+| `/backups` | bind optionnel | archives | — |
+
+### 4.3 Cycle de vie (entrypoint)
+
+1. **Validation** des variables (format, plages ; idée f0rkz) — échec = message clair + `sleep FATAL_DELAY` avant `exit 1` pour éviter la boucle de redémarrage (idée romainlts).
+2. **Lecture des secrets** : `*_FILE` prioritaire (Podman secrets), sinon variable, sinon secret généré **et persisté** dans `/data/.pzp/secrets.env` (mode 600), **affiché une fois** dans le log.
+3. **Installation / MAJ** :
+   - jeu absent → installer (retry ×3 avec backoff, succès = présence de `ProjectZomboid64` + manifest ; F15) ;
+   - `UPDATE_ON_START=false` par défaut (idée Jefersonnnn) ; `validate` seulement si `STEAMCMD_VALIDATE=true` ;
+   - journaliser le **buildid installé** (idée romainlts/Jefersonnnn).
+4. **Premier lancement** (pas de `.ini` ni de SandboxVars) : lancer le serveur, attendre que les fichiers existent **et** `SERVER STARTED` (timeout `FIRST_RUN_TIMEOUT=900`), puis `quit` propre (idée Jefersonnnn ; pas de `sleep 60` fixe comme jsknnr).
+5. **Configuration** (`pzp_config.py`) :
+   - `.ini` : écriture atomique (tmp + rename), sans perte de saut de ligne, conserve CRLF/LF d'origine ;
+   - n'applique **que les variables définies** (idée Jefersonnnn) ; refuse une clé absente du `.ini` sauf `PZP_INI_ALLOW_NEW=true` ;
+   - forcés : `UPnP=false`, `RCONPassword`, `RCONPort`, `DefaultPort`, `UDPPort` ;
+   - `Mods=` : ajoute le `\` manquant (F9) et avertit ;
+   - `WorkshopItems=` : valide les IDs numériques (idée f0rkz) ;
+   - `ProjectZomboid64.json` : `-Xmx`, `-Xms` optionnel, GC (`G1GC` par défaut, `ZGC` au choix), `JVM_EXTRA_ARGS`, `-Duser.language=en` ; réappliqué à chaque démarrage (F14).
+6. **Lancement** : `ProjectZomboid64` **directement** (pas `start-server.sh`, F2), avec l'environnement de `start-server.sh` (`LD_LIBRARY_PATH`, `LD_PRELOAD=jre64/lib/libjsig.so`), dans **son propre groupe de processus**, stdin relié à une **FIFO** gardée ouverte (`exec 3<>fifo`, idée Danixu/f0rkz) ; FIFO hors de `/tmp` (`fs.protected_fifos`, remarque Jefersonnnn).
+7. **Arrêt** (SIGTERM/SIGINT) — idempotent, un 2ᵉ signal ne relance pas la séquence :
+   1. `servermsg` d'avertissement si `SHUTDOWN_WARN_SECONDS>0` et joueurs connectés ;
+   2. `save`, attendre `World saved` (timeout court) ;
+   3. `quit`, attendre la sortie jusqu'à `SHUTDOWN_TIMEOUT` (défaut 120 s) ;
+   4. sinon SIGTERM **au groupe** de la JVM, 15 s, puis SIGKILL au groupe ;
+   5. code de sortie = celui de la JVM ; une sortie non demandée = crash (F2 : ne pas se fier à `exit 0`).
+8. **Santé** : `pzp-health` = processus vivant + `SERVER STARTED` vu + réponse RCON `players` (idée romainlts). `HealthStartPeriod` long (900 s).
+
+### 4.4 Variables d'environnement (noms de référence)
+
+`SERVER_NAME` (regex `^[A-Za-z0-9_-]+$`), `ADMIN_USERNAME`, `ADMIN_PASSWORD[_FILE]`,
+`SERVER_PASSWORD[_FILE]`, `RCON_PASSWORD[_FILE]`, `RCON_PORT=27015`, `GAME_PORT=16261`,
+`UDP_PORT=16262`, `BIND_IP` (vide = pas de `-ip`, F25), `STEAM_BRANCH` (vide = public),
+`STEAM_BRANCH_PASSWORD`, `UPDATE_ON_START=false`, `STEAMCMD_VALIDATE=false`,
+`USE_STEAM=true`, `STEAM_VAC=true`, `MAX_MEMORY` (obligatoire, ex. `6g`), `MIN_MEMORY`,
+`JVM_GC=G1GC`, `JVM_EXTRA_ARGS`, `WORKSHOP_ITEMS`, `MODS`, `MAPS`, `MODS_PREDOWNLOAD=true`,
+`SHUTDOWN_TIMEOUT=120`, `SHUTDOWN_WARN_SECONDS=0`, `FIRST_RUN_TIMEOUT=900`, `TZ`.
+Surcharges `.ini` génériques : `PZ_INI_<Clé>=valeur` (ex. `PZ_INI_MaxPlayers=8`).
+
+Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul nom par réglage.
+
+### 4.5 Mods
+
+- **Mode Steam** : pré-téléchargement optionnel des items via `steamcmd +workshop_download_item 108600 <id>` dans `/opt/pz/steamapps/workshop` (plus rapide que le téléchargeur du serveur, F11), reprise en cas de « No Connection » (idée ARCHA1E).
+- **Mode sans Steam** : même téléchargement, puis copie des dossiers `mods/*` vers `/data/mods` (idée zicstardust, corrigée : pas de `rm -rf` total à chaque démarrage, pas de nom d'ini en dur).
+- Résolution B42 : `42.x/` > `42/` > `common/` (F10).
+- Phase 2 : expansion des collections (meshi), dépendances `require` (ARCHA1E), vérificateur de MAJ des mods via l'API Steam + redémarrage avec compte à rebours (lucbece, F11).
+
+### 4.6 Podman
+
+- Quadlet : `UserNS=keep-id:uid=1000,gid=1000` **uniquement** pour un bind mount ; avec des volumes nommés, inutile.
+- `StopTimeout=` ≥ `SHUTDOWN_TIMEOUT + 30` ; `[Service] TimeoutStopSec=` ≥ `StopTimeout + 30`.
+- `PublishPort=16261:16261/udp` et `16262:16262/udp` ; **RCON jamais publié**.
+- SELinux : `:Z` sur les bind mounts (seul Pommaq le documentait).
+- Réseau rootless : pasta (Podman 5 par défaut) — **[?]** vérifier que l'IP source des joueurs est préservée (bans IP).
+- `loginctl enable-linger` documenté pour un service sans session.
+- `podman auto-update` possible pour l'**image** (label `io.containers.autoupdate=registry`) — sans effet sur la version du jeu (volume).
+
+---
+
+## 5. Matrice « idée → source »
+
+| Idée retenue | Repris de |
+|---|---|
+| Lancer `ProjectZomboid64` directement + FIFO `save`/`quit` | f0rkz, jsknnr, ARCHA1E (java direct), Danixu (FIFO) |
+| Superviser le groupe de processus, faux serveur pour les tests | pepenotti |
+| MAJ opt-in, application des variables seulement si définies, G1GC, `\` documenté, `pz-console` | Jefersonnnn |
+| `*_FILE` pour secrets, validation stricte des entrées, test d'intégration arrêt/« World saved » | f0rkz |
+| Healthcheck RCON, buildid au démarrage, snapshot du volume d'installation, `FATAL_DELAY` | romainlts |
+| État SteamCMD persistant (delta), reprise des téléchargements Workshop, `-Drconlo`, `-adminpassword` seulement au 1er démarrage | ARCHA1E |
+| Image versionnée par buildid Steam (CI toutes les 6 h) — à adapter pour l'image PZP | meshi, Danixu |
+| Collections Workshop, liens Workshop | meshi |
+| Mods pour serveur sans Steam | zicstardust |
+| Vérificateur de MAJ des mods, arrêt avec avertissement, watchdog | lucbece |
+| Corrections du config_editor (saut de ligne, clés B41, `-Xms` séparé, `JVM_EXTRA_ARGS`) | nikitapilgrim |
+| Podman/buildah dans le Makefile, UID ≥ 10000 discuté | jsknnr |
+| `:Z`, unité systemd, wrapper qui envoie `quit` | Pommaq |
+| `UPnP=false` forcé | tamara, pepenotti |
+
+---
+
+## 6. Plan de travail (jalons)
+
+1. **M0 — Squelette** : arborescence, Containerfile, Makefile, shellcheck/ruff/bats/pytest en CI.
+2. **M1 — Cycle de vie** : entrypoint (install, premier lancement, lancement direct, arrêt propre) + `tests/fake-pz`. Critère : tous les scénarios d'arrêt passent contre le faux serveur.
+3. **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur des fixtures B42 réelles (récupérer un `.ini` 42.2x sans saut de ligne final).
+4. **M3 — Quadlet** : `.container`/`.volume`, doc rootless ; test réel : `systemctl --user stop pzp` → `World saved` dans le log.
+5. **M4 — Sauvegarde/restauration** : `pzp-backup` (RCON `save`, attente, `tar` tolérant au code 1, `.part` puis rename, rotation), timer Quadlet, `pzp-restore`.
+6. **M5 — Mods** : pré-téléchargement, normalisation `\`, mode sans Steam.
+7. **M6 — Vérification des faits [?]** du §2 sur un vrai serveur Linux et mise à jour du tableau.
+8. **Phase 2** : collections, MAJ des mods, watchdog, éventuellement panel.
+
+---
+
+## 7. Conventions
+
+- **Langue** : échanges avec Claude Code en **français** ; **tout le code et tous les commentaires** en **anglais**, ainsi qu'identifiants, messages de log et commits.
+- **Bash** : `#!/usr/bin/env bash`, `set -Eeuo pipefail`, tout passe `shellcheck` ; variables entre guillemets ; tableaux pour les arguments ; aucune commande dont le code retour est attendu ≠ 0 hors d'un `if`/`||` (cf. défaut 4).
+- **Python** : stdlib uniquement (python3 de Debian), typé, testé avec pytest, `ruff`.
+- **Écriture de fichiers** : toujours atomique (fichier temporaire dans le même dossier + `mv`).
+- **Aucun `chown -R`/`chmod -R`** à l'exécution. Si un droit manque : message explicite avec la commande `podman unshare chown …` à lancer.
+- **Logs** : préfixe `[pzp]`, niveau, horodatage ISO ; ne jamais afficher un secret (sauf la première génération, une fois).
+- **Pas de téléchargement sans checksum** au build ; versions épinglées (`ARG`).
+- Commits : Conventional Commits (`feat:`, `fix:`, `docs:`…), **une seule ligne de quelques mots**, sans corps.
+
+## 8. Licences et réutilisation de code
+
+- PZP est sous licence **MIT** (décision confirmée).
+- Code copiable **avec attribution** (MIT) : f0rkz, jsknnr, meshi, pepenotti, ARCHA1E, romainlts, lucbece, nikitapilgrim, tamara.
+- **GPL-3.0** (Danixu, Jefersonnnn, Renegade-Master) : **idées seulement**, réécrire — copier du code imposerait la GPL à PZP.
+- **Sans licence** (zicstardust, Pommaq, EthanHand) : tous droits réservés → idées seulement.
+- Toute reprise de code : commentaire `# Adapted from <repo>/<fichier> (MIT)` + mention dans `NOTICE`.
+
+## 9. Comment travailler sur ce dépôt (consignes pour Claude Code)
+
+- **Règle absolue : expliquer CHAQUE ligne de code écrite.** Le mainteneur veut comprendre tout le
+  code du projet. Pour tout code créé ou modifié (bash, Python, Containerfile, Quadlet, Makefile,
+  YAML, tests…), l'explication en français dans la réponse doit couvrir **chaque ligne** : ce
+  qu'elle fait et pourquoi elle est là (fait §2 ou défaut §3 concerné le cas échéant). Les lignes
+  triviales et répétitives peuvent être regroupées, mais aucune ne doit être passée sous silence.
+  Avancer par petits morceaux pour que l'explication reste lisible ; ne pas livrer un gros fichier
+  d'un coup sans explication.
+- Avant de modifier l'entrypoint ou la config, relire §2 (faits) et §3 (défauts).
+- Toute affirmation sur le comportement du jeu non marquée [M]/[R] doit être vérifiée ou marquée [?] dans le code (commentaire `# UNVERIFIED:`).
+- Ajouter un test pour chaque défaut corrigé (un test qui aurait échoué sur le dépôt d'origine).
+- Ne pas lancer de téléchargement Steam dans les tests unitaires ; utiliser `tests/fake-pz`.
+- Commandes utiles : `make lint`, `make test`, `make image`, `make run` (Podman rootless), `make integration` (télécharge ~7 Go).
+- Ne jamais commiter de secrets, de `__pycache__`, ni de données de monde.
