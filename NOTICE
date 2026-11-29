@@ -1,0 +1,17 @@
+PZP (Project Zomboid Podman)
+Copyright (c) 2026 Maxe
+
+This project is licensed under the MIT License (see LICENSE).
+
+Project Zomboid is a trademark of The Indie Stone. PZP is not affiliated
+with or endorsed by The Indie Stone or Valve. PZP does not ship any game
+files: the dedicated server is downloaded at runtime through SteamCMD.
+
+Third-party code
+----------------
+
+Code adapted from other projects is listed below with its original
+copyright and license. Each adapted file also carries a comment of the
+form "# Adapted from <repo>/<file> (MIT)".
+
+(none yet)
