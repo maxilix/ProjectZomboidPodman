@@ -158,6 +158,7 @@ pzp/
    - `.ini` : écriture atomique (tmp + rename), sans perte de saut de ligne, conserve CRLF/LF d'origine ;
    - n'applique **que les variables définies** (idée Jefersonnnn) ; refuse une clé absente du `.ini` sauf `PZP_INI_ALLOW_NEW=true` ;
    - forcés : `UPnP=false`, `RCONPassword`, `RCONPort`, `DefaultPort`, `UDPPort` ;
+   - `SaveWorldEveryMinutes=60` si la valeur est `0` (défaut du jeu, F7 : aucune sauvegarde périodique) et que `PZ_INI_SaveWorldEveryMinutes` n'est pas défini : au pire, un crash perd la dernière heure (décision mainteneur) ;
    - `Mods=` : ajoute le `\` manquant (F9) et avertit ;
    - `WorkshopItems=` : valide les IDs numériques (idée f0rkz) ;
    - `ProjectZomboid64.json` : `-Xmx`, `-Xms` optionnel, GC (`G1GC` par défaut, `ZGC` au choix), `JVM_EXTRA_ARGS`, `-Duser.language=en` ; réappliqué à chaque démarrage (F14).
@@ -167,6 +168,7 @@ pzp/
    2. `save`, attendre `World saved` (timeout court) ;
    3. `quit`, attendre la sortie jusqu'à `SHUTDOWN_TIMEOUT` (défaut 120 s) ;
    4. sinon SIGTERM **au groupe** de la JVM, 15 s, puis SIGKILL au groupe ;
+      jamais d'attente illimitée (même sans `World saved`) : sinon systemd tue tout à `TimeoutStopSec` sans rien journaliser — l'escalade reste la nôtre, journalisée (décision mainteneur) ;
    5. code de sortie = celui de la JVM ; une sortie non demandée = crash (F2 : ne pas se fier à `exit 0`).
 8. **Santé** : `pzp-health` = processus vivant + `SERVER STARTED` vu + réponse RCON `players` (idée romainlts). `HealthStartPeriod` long (900 s).
 
@@ -246,7 +248,7 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
    - ⏳ M1.8 premier lancement (fichiers + `SERVER STARTED`, puis `quit`)
    - ⏳ M1.9 `pzp-console`
 3. ⏳ **M1b — Essai réel anticipé** (on teste le plus tôt possible) : lancement manuel du vrai serveur pour trancher `tini`, F25 (bind sans `-ip`), `-nosteam` vs `-Dzomboid.steam=0`, IP source avec pasta ; **récupérer les fixtures `.ini`/SandboxVars** (aucun fichier existant disponible).
-4. ⏳ **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur les fixtures de M1b ; ajouter un `ruff.toml` (choix de règles explicite) avec le premier fichier Python.
+4. ⏳ **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur les fixtures de M1b ; ajouter un `ruff.toml` (choix de règles explicite) avec le premier fichier Python ; `SaveWorldEveryMinutes=60` par défaut (§4.3.5).
 5. ⏳ **M3 — Quadlet** : `.container`/`.volume`, doc rootless ; test réel : `systemctl --user stop pzp` → `World saved` dans le log ; connexion Steam **et** `-nosteam`.
 6. ⏳ **M4 — Sauvegarde/restauration** : `pzp-backup` (RCON `save`, attente, `tar` tolérant au code 1, `.part` puis rename, rotation), timer Quadlet, `pzp-restore`.
 7. ⏳ **M5 — Mods** : pré-téléchargement, normalisation `\`, mode sans Steam (copie vers `/data/mods`, mods à installer à la main par les joueurs).
