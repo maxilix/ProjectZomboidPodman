@@ -95,7 +95,10 @@ pzp/
 ├── CLAUDE.md
 ├── README.md                 # utilisateur final (FR), démarrage rapide Quadlet
 ├── LICENSE                   # MIT (voir §8)
+├── NOTICE                    # attributions : code adapté, binaires livrés
 ├── Containerfile
+├── .containerignore          # liste blanche : seul container/ part au build
+├── .hadolint.yaml            # règles hadolint ignorées (justifiées)
 ├── container/
 │   ├── entrypoint.sh         # PID 1 : supervision, signaux, cycle de vie
 │   ├── lib/                  # fonctions bash sourcées (log, steamcmd, mods…)
@@ -112,6 +115,8 @@ pzp/
 │   └── pzp-modcheck.container + pzp-modcheck.timer   (phase 2)
 ├── compose.yaml              # alternative podman-compose / docker compose
 ├── tests/
+│   ├── Containerfile.dev     # image d'outils : shellcheck, hadolint, ruff, mypy, bats, pytest
+│   ├── lint.sh / run-tests.sh  # lancés par make lint / make test dans l'image d'outils
 │   ├── unit/                 # bats (bash) + pytest (python)
 │   ├── fake-pz/              # faux serveur qui simule logs, stdin, quit (idée pepenotti)
 │   └── integration.sh        # vrai téléchargement Steam (idée f0rkz), manuel/CI nightly
@@ -127,7 +132,7 @@ pzp/
 - Base : `debian:trixie-slim` **épinglée par digest**. Paquets : `ca-certificates lib32gcc-s1 lib32stdc++6 python3 tini locales procps tzdata`.
 - SteamCMD : tarball Valve, amorcé au build (`steamcmd.sh +quit`), lien `~/.steam/sdk64/steamclient.so`.
 - `rcon-cli` (gorcon) **avec vérification SHA256**.
-- Utilisateur `pzp` **UID/GID 1000 fixe**, `USER pzp` dans l'image : le conteneur ne démarre **jamais en root**.
+- Utilisateur `pzp` **UID/GID 1000 fixe**, `USER 1000:1000` (forme numérique) dans l'image : le conteneur ne démarre **jamais en root**.
 - Le jeu n'est **pas** dans l'image : il est installé dans un volume (`/opt/pz`). Image petite, MAJ du jeu indépendante de l'image.
 - `STOPSIGNAL SIGTERM`, `ENTRYPOINT ["/usr/bin/tini", "--", "/opt/pzp/entrypoint.sh"]` — **sans `-g`** : la JVM est dans son propre groupe (donc `-g` ne l'atteint pas) et `-g` tuerait les auxiliaires de l'entrypoint (ex. le lecteur de log qui attend `World saved`). Transmission de SIGTERM par tini vérifiée (M0.3) ; scénario complet à tester en M1.
 
@@ -218,16 +223,39 @@ Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul n
 
 ---
 
-## 6. Plan de travail (jalons)
+## 6. Plan de travail (jalons) et état d'avancement
 
-1. **M0 — Squelette** : arborescence, Containerfile, Makefile, shellcheck/ruff/bats/pytest en CI.
-2. **M1 — Cycle de vie** : entrypoint (install, premier lancement, lancement direct, arrêt propre) + `tests/fake-pz`. Critère : tous les scénarios d'arrêt passent contre le faux serveur.
-3. **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur des fixtures B42 réelles (récupérer un `.ini` 42.2x sans saut de ligne final).
-4. **M3 — Quadlet** : `.container`/`.volume`, doc rootless ; test réel : `systemctl --user stop pzp` → `World saved` dans le log.
-5. **M4 — Sauvegarde/restauration** : `pzp-backup` (RCON `save`, attente, `tar` tolérant au code 1, `.part` puis rename, rotation), timer Quadlet, `pzp-restore`.
-6. **M5 — Mods** : pré-téléchargement, normalisation `\`, mode sans Steam.
-7. **M6 — Vérification des faits [?]** du §2 sur un vrai serveur Linux et mise à jour du tableau.
-8. **Phase 2** : collections, MAJ des mods, watchdog, éventuellement panel.
+**Mettre à jour cette section à la fin de chaque étape** (statut + ligne « Prochaine étape ») :
+c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fait, 🔄 en cours, ⏳ à faire.
+
+**Prochaine étape : M1.1 — `container/lib/log.sh` + premiers tests bats.**
+
+1. ✅ **M0 — Squelette** (pas de CI : dépôt local pour l'instant ; `make lint`/`make test` dans l'image d'outils).
+   - ✅ M0.1 `.gitignore`, `NOTICE`
+   - ✅ M0.2 `tests/Containerfile.dev`, `Makefile`, `tests/lint.sh`, `tests/run-tests.sh` (+ mypy, hadolint)
+   - ✅ M0.3 `Containerfile` (SteamCMD amorcé, rcon-cli, tini sans `-g`, `USER 1000:1000`), `.containerignore`, `entrypoint.sh` provisoire
+2. ⏳ **M1 — Cycle de vie**. Critère : tous les scénarios d'arrêt passent contre le faux serveur.
+   - ⏳ M1.1 `lib/log.sh` (préfixe `[pzp]`, niveau, horodatage ISO)
+   - ⏳ M1.2 `tests/fake-pz` (SERVER STARTED, `save`/`World saved`, `quit` ; modes crash, `quit` bloqué, SIGTERM ignoré, attente mot de passe admin)
+   - ⏳ M1.3 validation des variables + `FATAL_DELAY`
+   - ⏳ M1.4 secrets (`*_FILE`, variable, généré/persisté/affiché une fois)
+   - ⏳ M1.5 `lib/steamcmd.sh` (install ×3, succès = fichiers présents, buildid, MAJ opt-in ; faux `steamcmd` en test)
+   - ⏳ M1.6 lancement direct, groupe de processus, FIFO, `-nosteam` si `USE_STEAM=false`
+   - ⏳ M1.7 arrêt propre `save` → `quit` → SIGTERM groupe → SIGKILL (idempotent) + tests bats par scénario
+   - ⏳ M1.8 premier lancement (fichiers + `SERVER STARTED`, puis `quit`)
+   - ⏳ M1.9 `pzp-console`
+3. ⏳ **M1b — Essai réel anticipé** (on teste le plus tôt possible) : lancement manuel du vrai serveur pour trancher `tini`, F25 (bind sans `-ip`), `-nosteam` vs `-Dzomboid.steam=0`, IP source avec pasta ; **récupérer les fixtures `.ini`/SandboxVars** (aucun fichier existant disponible).
+4. ⏳ **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur les fixtures de M1b ; ajouter un `ruff.toml` (choix de règles explicite) avec le premier fichier Python.
+5. ⏳ **M3 — Quadlet** : `.container`/`.volume`, doc rootless ; test réel : `systemctl --user stop pzp` → `World saved` dans le log ; connexion Steam **et** `-nosteam`.
+6. ⏳ **M4 — Sauvegarde/restauration** : `pzp-backup` (RCON `save`, attente, `tar` tolérant au code 1, `.part` puis rename, rotation), timer Quadlet, `pzp-restore`.
+7. ⏳ **M5 — Mods** : pré-téléchargement, normalisation `\`, mode sans Steam (copie vers `/data/mods`, mods à installer à la main par les joueurs).
+8. ⏳ **M6 — Vérification des faits [?]** restants du §2 et mise à jour du tableau.
+9. ⏳ **Phase 2** : collections, MAJ des mods, watchdog, éventuellement panel.
+
+### Notes de reprise (points ouverts à ne pas oublier)
+
+- `rcon -p <mot de passe>` rend le secret visible dans `ps` : utiliser un fichier de config ou une variable d'environnement pour le healthcheck/backup (à vérifier dans `rcon --help`).
+- La mise à jour automatique de SteamCMD (~42 Mo au build) ne peut pas être vérifiée par checksum : seul le tarball initial l'est.
 
 ---
 
