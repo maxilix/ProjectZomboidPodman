@@ -229,7 +229,7 @@ Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul n
 **Mettre à jour cette section à la fin de chaque étape** (statut + ligne « Prochaine étape ») :
 c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fait, 🔄 en cours, ⏳ à faire.
 
-**Prochaine étape : M1.2 — `tests/fake-pz` (faux serveur).**
+**Prochaine étape : M1.3 — validation des variables + `FATAL_DELAY`.**
 
 1. ✅ **M0 — Squelette** (pas de CI : dépôt local pour l'instant ; `make lint`/`make test` dans l'image d'outils).
    - ✅ M0.1 `.gitignore`, `NOTICE`
@@ -237,7 +237,7 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
    - ✅ M0.3 `Containerfile` (SteamCMD amorcé, rcon-cli, tini sans `-g`, `USER 1000:1000`), `.containerignore`, `entrypoint.sh` provisoire
 2. 🔄 **M1 — Cycle de vie**. Critère : tous les scénarios d'arrêt passent contre le faux serveur.
    - ✅ M1.1 `lib/log.sh` (préfixe `[pzp]`, niveau, horodatage ISO, sur stderr, filtre `LOG_LEVEL`) + `tests/unit/log.bats`
-   - ⏳ M1.2 `tests/fake-pz` (SERVER STARTED, `save`/`World saved`, `quit` ; modes crash, `quit` bloqué, SIGTERM ignoré, attente mot de passe admin)
+   - ✅ M1.2 `tests/fake-pz/ProjectZomboid64` (SERVER STARTED, `save`/`World saved`, `quit` ; `FAKE_PZ_CRASH_AFTER`, `FAKE_PZ_QUIT=hang`, `FAKE_PZ_SIGTERM=ignore`, invite mot de passe admin, fichiers 1er lancement) + `tests/unit/fake-pz.bats`
    - ⏳ M1.3 validation des variables + `FATAL_DELAY`
    - ⏳ M1.4 secrets (`*_FILE`, variable, généré/persisté/affiché une fois)
    - ⏳ M1.5 `lib/steamcmd.sh` (install ×3, succès = fichiers présents, buildid, MAJ opt-in ; faux `steamcmd` en test)
@@ -256,6 +256,8 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
 ### Notes de reprise (points ouverts à ne pas oublier)
 
 - `LOG_LEVEL` invalide : `log.sh` affiche alors tout (y compris debug) ; la validation (M1.3) doit le rejeter.
+- Faux serveur : `quit` n'affiche **pas** `World saved` (l'entrypoint doit se fier au code de sortie) ; il ne réécrit pas le `.ini` (F6) ; à compléter en M1.7 si besoin (ex. `save` sans réponse).
+- M1.6 : un processus lancé avec `&` par un bash non interactif ignore SIGINT/SIGQUIT → en tenir compte pour le lancement de la JVM (groupe dédié via `setsid`).
 - `rcon -p <mot de passe>` rend le secret visible dans `ps` : utiliser un fichier de config ou une variable d'environnement pour le healthcheck/backup (à vérifier dans `rcon --help`).
 - La mise à jour automatique de SteamCMD (~42 Mo au build) ne peut pas être vérifiée par checksum : seul le tarball initial l'est.
 

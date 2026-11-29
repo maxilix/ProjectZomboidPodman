@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Fake Project Zomboid dedicated server, for lifecycle tests without Steam.
+# Installed as ProjectZomboid64 in a fake game directory, it mimics what the
+# PZP entrypoint relies on: log markers, console commands on stdin, first-run
+# files and the admin password prompt. Idea from pepenotti (tools/fake-pz).
+#
+# Behaviour knobs (environment):
+#   FAKE_PZ_START_DELAY=N    seconds before "SERVER STARTED" (default 0)
+#   FAKE_PZ_CRASH_AFTER=N    exit 1 N seconds after start, unrequested
+#   FAKE_PZ_QUIT=hang        "quit" is accepted but the server never exits
+#   FAKE_PZ_SIGTERM=ignore   SIGTERM is ignored, only SIGKILL stops it
+set -Eeuo pipefail
+
+# Real server line shape; the entrypoint must match substrings only.
+# UNVERIFIED: exact prefix of real B42 log lines.
+say() { printf 'LOG  : General      f:0, t:%s000> %s\n' "$EPOCHSECONDS" "$*"; }
+
+fail() {
+  echo "fake-pz: $*" >&2
+  exit 2
+}
+
+case "${FAKE_PZ_QUIT:-normal}" in
+  normal | hang) ;;
+  *) fail "bad FAKE_PZ_QUIT: $FAKE_PZ_QUIT" ;;
+esac
+case "${FAKE_PZ_SIGTERM:-die}" in
+  die) ;; # UNVERIFIED: whether the real JVM saves on SIGTERM; assume the worst.
+  ignore) trap '' TERM ;;
+  *) fail "bad FAKE_PZ_SIGTERM: $FAKE_PZ_SIGTERM" ;;
+esac
+
+say "fake-pz args: $*"
+cachedir="$HOME/Zomboid"
+servername=servertest
+adminpassword=''
+while (($# > 0)); do
+  case "$1" in
+    -cachedir=*) cachedir="${1#-cachedir=}" ;;
+    -servername)
+      servername="${2:?-servername needs a value}"
+      shift
+      ;;
+    -adminpassword)
+      adminpassword="${2:?-adminpassword needs a value}"
+      shift
+      ;;
+  esac
+  shift
+done
+
+# A new world blocks on stdin until it gets an admin password (F17).
+# UNVERIFIED: the real server keeps its users in db/<servername>.db.
+db="$cachedir/db/$servername.db"
+mkdir -p "$cachedir/db" "$cachedir/Server"
+if [[ ! -f "$db" ]]; then
+  if [[ -z "$adminpassword" ]]; then
+    echo 'Enter new administrator password:'
+    IFS= read -r adminpassword || fail 'stdin closed at password prompt'
+  fi
+  : >"$db"
+fi
+
+# First run creates the config files; the .ini has no final newline (F5).
+ini="$cachedir/Server/$servername.ini"
+if [[ ! -f "$ini" ]]; then
+  printf 'UPnP=true\nDefaultPort=16261\nUDPPort=16262\nRCONPort=27015\nRCONPassword=\nMods=\nWorkshopItems=' >"$ini"
+fi
+sandbox="$cachedir/Server/${servername}_SandboxVars.lua"
+if [[ ! -f "$sandbox" ]]; then
+  printf 'SandboxVars = {\n    VERSION = 6,\n}\n' >"$sandbox"
+fi
+
+sleep "${FAKE_PZ_START_DELAY:-0}"
+say '*** SERVER STARTED ***'
+# RCON only listens with a non-empty password (F18).
+if [[ -n "$(sed -n 's/^RCONPassword=//p' "$ini")" ]]; then
+  say "RCON: listening on port $(sed -n 's/^RCONPort=//p' "$ini")"
+fi
+
+if [[ -n "${FAKE_PZ_CRASH_AFTER:-}" ]]; then
+  sleep "$FAKE_PZ_CRASH_AFTER"
+  say 'ERROR: fake-pz simulated crash'
+  exit 1
+fi
+
+while IFS= read -r command; do
+  say "command: $command"
+  case "$command" in
+    save) say 'World saved' ;;
+    # quit saves too (F4), but prints no "World saved": the entrypoint must
+    # rely on the exit code, not on a message nobody measured.
+    quit)
+      say 'fake-pz: quitting'
+      if [[ "${FAKE_PZ_QUIT:-normal}" == hang ]]; then
+        exec sleep infinity
+      fi
+      exit 0
+      ;;
+    *) say "fake-pz: ignored command: $command" ;;
+  esac
+done
+# UNVERIFIED: real behaviour on stdin EOF. The entrypoint keeps the FIFO
+# open, so it should not happen; keep running like a server would.
+exec sleep infinity
