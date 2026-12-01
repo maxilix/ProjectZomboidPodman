@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Defaults and validation of the PZP environment variables (CLAUDE.md §4.4).
-# Source after log.sh. Secrets are checked by secrets.sh (M1.4); mod lists,
-# JVM_EXTRA_ARGS and PZ_INI_* by the config step (M2).
+# Source after log.sh. Mod lists, JVM_EXTRA_ARGS and PZ_INI_* are checked
+# by the config step (M2).
 
 # Export NAME=VALUE unless NAME is already set and non-empty.
 _env_default() {
@@ -19,6 +19,27 @@ env_defaults() {
   _env_default SERVER_NAME servertest
   # Admin account created with the world (-adminusername). Game default.
   _env_default ADMIN_USERNAME admin
+
+  # --- Passwords (CLAUDE.md §4.3.2). PZP never stores nor logs any. Give
+  # them as Podman secrets, e.g.
+  # Secret=pzp-admin,type=env,target=ADMIN_PASSWORD: Podman then sets the
+  # variable, and podman inspect masks it. A plain value works too, but it
+  # ends up in clear in config files, podman inspect and shell history.
+  # The players' and RCON passwords have no variable of their own: they live
+  # in the .ini, and PZ_INI_Password or PZ_INI_RCONPassword overwrite them at
+  # every start (config step, M2). An empty RCON password is generated.
+  #
+  # Password of the admin account. Required to create the world, ignored
+  # once the world exists: change it in game. The game takes it only as a
+  # command-line option (-adminpassword), and a command line is readable by
+  # every process of the host user (ps, podman top, /proc/<pid>/cmdline).
+  # The game also applies the option at every start (F17), which would undo
+  # a password changed in game. So it is passed only when the world is
+  # created: in ps for about a minute, never while players are on the
+  # server (idea from ARCHA1E).
+  # UNVERIFIED (M1b): an existing world starts without -adminpassword and
+  # without asking for one on stdin (F17 only covers a new world).
+  _env_default ADMIN_PASSWORD ''
 
   # --- Network. Publish the same port inside and outside: the server
   # announces its own port to clients (F20).
@@ -147,6 +168,11 @@ env_validate() {
   _env_regex SERVER_NAME '^[A-Za-z0-9_-]+$' 'letters, digits, _ or -'
   # UNVERIFIED: the game may accept more characters; stay conservative.
   _env_regex ADMIN_USERNAME '^[A-Za-z0-9_-]+$' 'letters, digits, _ or -'
+  # A line break would split the command line. The value is never part of
+  # the message.
+  if [[ "$ADMIN_PASSWORD" == *[[:cntrl:]]* ]]; then
+    _env_error 'ADMIN_PASSWORD must not contain control characters such as a line break'
+  fi
 
   # The pzp user cannot bind ports below 1024 inside the container.
   for name in GAME_PORT UDP_PORT RCON_PORT; do

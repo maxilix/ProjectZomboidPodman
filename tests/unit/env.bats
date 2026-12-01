@@ -118,6 +118,18 @@ validate_with() {
   assert_success
 }
 
+@test "ADMIN_PASSWORD accepts any printable character" {
+  ADMIN_PASSWORD='=p@ss w0rd;$"é' run validate
+  assert_success
+}
+
+@test "ADMIN_PASSWORD with control characters is rejected, value not shown" {
+  ADMIN_PASSWORD=$'zq9a\nzq9b' run validate
+  assert_failure
+  assert_output --partial 'ADMIN_PASSWORD must not contain control characters'
+  refute_output --partial zq9
+}
+
 @test "MIN_MEMORY must not exceed MAX_MEMORY, units compared" {
   MIN_MEMORY=4097m run validate
   assert_failure

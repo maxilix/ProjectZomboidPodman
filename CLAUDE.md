@@ -148,7 +148,19 @@ pzp/
 ### 4.3 Cycle de vie (entrypoint)
 
 1. **Validation** des variables (format, plages ; idée f0rkz) — échec = message clair + `sleep FATAL_DELAY` avant `exit 1` pour éviter la boucle de redémarrage (idée romainlts).
-2. **Lecture des secrets** : `*_FILE` prioritaire (Podman secrets), sinon variable, sinon secret généré **et persisté** dans `/data/.pzp/secrets.env` (mode 600), **affiché une fois** dans le log.
+2. **Mots de passe** (décision mainteneur) : **PZP n'en stocke ni n'en affiche aucun** ; par défaut, un seul
+   endroit par mot de passe. Fournis par **secret Podman** `type=env` (`Secret=pzp-admin,type=env,target=ADMIN_PASSWORD`,
+   masqué dans `podman inspect`, mesuré Podman 6.2.0) ; pas de `*_FILE`. Le code ne lit que la variable (un `-e` en clair
+   marche aussi, indiscernable : seul le secret est documenté).
+   - `ADMIN_PASSWORD` : **obligatoire à la création du monde** (sinon `fatal`), passé en `-adminpassword` à ce
+     seul lancement (`ps`, F17 ; idée ARCHA1E). Monde existant : variable ignorée avec un message ; changement en jeu.
+     `env.sh` refuse les caractères de contrôle.
+   - Mot de passe joueurs : **pas de variable dédiée**. Le `.ini` (`Password=`) fait foi, sauf si
+     `PZ_INI_Password` est fourni (écrasement explicite à chaque démarrage, étape 5). `Password=` vide →
+     avertissement à **chaque** démarrage (`server has no password: anyone can join`).
+   - RCON : **pas de variable dédiée**. `PZ_INI_RCONPassword` fourni → écrasement explicite ; sinon `RCONPassword=`
+     vide (défaut du jeu, F18) → généré et écrit dans le `.ini`, jamais affiché ; changement dans le `.ini` ;
+     vidé → régénéré (RCON indispensable : santé, sauvegarde).
 3. **Installation / MAJ** :
    - jeu absent → installer (retry ×3 avec backoff, succès = présence de `ProjectZomboid64` + manifest ; F15) ;
    - `UPDATE_ON_START=false` par défaut (idée Jefersonnnn) ; `validate` seulement si `STEAMCMD_VALIDATE=true` ;
@@ -157,7 +169,12 @@ pzp/
 5. **Configuration** (`pzp_config.py`) :
    - `.ini` : écriture atomique (tmp + rename), sans perte de saut de ligne, conserve CRLF/LF d'origine ;
    - n'applique **que les variables définies** (idée Jefersonnnn) ; refuse une clé absente du `.ini` sauf `PZP_INI_ALLOW_NEW=true` ;
-   - forcés : `UPnP=false`, `RCONPassword`, `RCONPort`, `DefaultPort`, `UDPPort` ;
+   - forcés : `UPnP=false`, `RCONPort`, `DefaultPort`, `UDPPort` ; `RCONPassword` seulement s'il est vide (généré, étape 2) ;
+   - **`PZ_INI_<Clé>` = le seul moyen d'imposer une valeur du `.ini`** (décision mainteneur) : le nom dit
+     clairement que la clé est **écrasée à chaque démarrage** ; sans `PZ_INI_<Clé>`, le `.ini` fait foi.
+     Clés réservées refusées avec un message qui donne la bonne variable (un seul nom par réglage) :
+     `DefaultPort` (`GAME_PORT`), `UDPPort` (`UDP_PORT`), `RCONPort` (`RCON_PORT`), `UPnP` (forcé) ;
+     valeur avec caractère de contrôle refusée ; valeur jamais journalisée pour une clé contenant `Password` ;
    - `SaveWorldEveryMinutes=60` si la valeur est `0` (défaut du jeu, F7 : aucune sauvegarde périodique) et que `PZ_INI_SaveWorldEveryMinutes` n'est pas défini : au pire, un crash perd la dernière heure (décision mainteneur) ;
    - `Mods=` : ajoute le `\` manquant (F9) et avertit ;
    - `WorkshopItems=` : valide les IDs numériques (idée f0rkz) ;
@@ -174,15 +191,16 @@ pzp/
 
 ### 4.4 Variables d'environnement (noms de référence)
 
-`SERVER_NAME=servertest` (regex `^[A-Za-z0-9_-]+$`), `ADMIN_USERNAME=admin` (même regex), `ADMIN_PASSWORD[_FILE]`,
-`SERVER_PASSWORD[_FILE]`, `RCON_PASSWORD[_FILE]`, `RCON_PORT=27015`, `GAME_PORT=16261`,
+`SERVER_NAME=servertest` (regex `^[A-Za-z0-9_-]+$`), `ADMIN_USERNAME=admin` (même regex),
+`ADMIN_PASSWORD` (obligatoire à la création du monde, §4.3.2), `RCON_PORT=27015`, `GAME_PORT=16261`,
 `UDP_PORT=16262`, `BIND_IP` (vide = pas de `-ip`, F25), `STEAM_BRANCH` (vide = public),
 `STEAM_BRANCH_PASSWORD`, `UPDATE_ON_START=false`, `STEAMCMD_VALIDATE=false`,
 `USE_STEAM=true`, `STEAM_VAC=true`, `MAX_MEMORY` (obligatoire, ex. `6g`), `MIN_MEMORY`,
 `JVM_GC=G1GC`, `JVM_EXTRA_ARGS`, `WORKSHOP_ITEMS`, `MODS`, `MAPS`, `MODS_PREDOWNLOAD=true`,
 `SHUTDOWN_TIMEOUT=120`, `SHUTDOWN_WARN_SECONDS=0`, `FIRST_RUN_TIMEOUT=900`, `FATAL_DELAY=60`, `TZ` (zone tzdata, vérifiée),
 `LOG_LEVEL=info` (`debug`, `info`, `warn`, `error` ; logs `[pzp]` uniquement, pas ceux du jeu).
-Surcharges `.ini` génériques : `PZ_INI_<Clé>=valeur` (ex. `PZ_INI_MaxPlayers=8`).
+Surcharges `.ini` génériques : `PZ_INI_<Clé>=valeur` (ex. `PZ_INI_MaxPlayers=8`, `PZ_INI_Password` par secret
+Podman), écrasement à chaque démarrage, règles en §4.3.5.
 
 Défauts et règles de validation : `container/lib/env.sh` (source de vérité) ; une valeur vide = défaut ;
 **toute variable lue par le code de `container/` doit avoir une ligne `_env_default` dans `env_defaults`**,
@@ -219,7 +237,7 @@ Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul n
 | Lancer `ProjectZomboid64` directement + FIFO `save`/`quit` | f0rkz, jsknnr, ARCHA1E (java direct), Danixu (FIFO) |
 | Superviser le groupe de processus, faux serveur pour les tests | pepenotti |
 | MAJ opt-in, application des variables seulement si définies, G1GC, `\` documenté, `pz-console` | Jefersonnnn |
-| `*_FILE` pour secrets, validation stricte des entrées, test d'intégration arrêt/« World saved » | f0rkz |
+| Validation stricte des entrées, test d'intégration arrêt/« World saved » | f0rkz |
 | Healthcheck RCON, buildid au démarrage, snapshot du volume d'installation, `FATAL_DELAY` | romainlts |
 | État SteamCMD persistant (delta), reprise des téléchargements Workshop, `-Drconlo`, `-adminpassword` seulement au 1er démarrage | ARCHA1E |
 | Image versionnée par buildid Steam (CI toutes les 6 h) — à adapter pour l'image PZP | meshi, Danixu |
@@ -238,7 +256,7 @@ Ne pas multiplier les alias (Danixu a `SERVERNAME`/`SERVER_NAME`…) : un seul n
 **Mettre à jour cette section à la fin de chaque étape** (statut + ligne « Prochaine étape ») :
 c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fait, 🔄 en cours, ⏳ à faire.
 
-**Prochaine étape : M1.4 — secrets (`*_FILE`, variable, généré/persisté/affiché une fois).**
+**Prochaine étape : M1.5 — `lib/steamcmd.sh` (install ×3, succès = fichiers présents, buildid, MAJ opt-in).**
 
 1. ✅ **M0 — Squelette** (pas de CI : dépôt local pour l'instant ; `make lint`/`make test` dans l'image d'outils).
    - ✅ M0.1 `.gitignore`, `NOTICE`
@@ -248,25 +266,41 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
    - ✅ M1.1 `lib/log.sh` (préfixe `[pzp]`, niveau, horodatage ISO, sur stderr, filtre `LOG_LEVEL`) + `tests/unit/log.bats`
    - ✅ M1.2 `tests/fake-pz/ProjectZomboid64` (SERVER STARTED, `save`/`World saved`, `quit` ; `FAKE_PZ_CRASH_AFTER`, `FAKE_PZ_QUIT=hang`, `FAKE_PZ_SIGTERM=ignore`, invite mot de passe admin, fichiers 1er lancement) + `tests/unit/fake-pz.bats`
    - ✅ M1.3 `lib/env.sh` (défauts + validation, toutes les erreurs d'un coup), `fatal()` + `FATAL_DELAY` dans `log.sh`, entrypoint provisoire qui valide ; `tests/unit/env.bats` ; vérifié dans l'image (tzdata, SIGTERM pendant la pause)
-   - ⏳ M1.4 secrets (`*_FILE`, variable, généré/persisté/affiché une fois)
+   - ✅ M1.4 mots de passe : design §4.3.2 (un seul endroit, secrets Podman `type=env`, rien de stocké ni affiché par PZP) ; dans `env.sh` : `ADMIN_PASSWORD` déclaré, caractères de contrôle refusés sans afficher la valeur ; `tests/unit/env.bats`. Le reste est réparti en M1.8 et M2
    - ⏳ M1.5 `lib/steamcmd.sh` (install ×3, succès = fichiers présents, buildid, MAJ opt-in ; faux `steamcmd` en test)
    - ⏳ M1.6 lancement direct, groupe de processus, FIFO, `-nosteam` si `USE_STEAM=false`
    - ⏳ M1.7 arrêt propre `save` → `quit` → SIGTERM groupe → SIGKILL (idempotent) + tests bats par scénario
-   - ⏳ M1.8 premier lancement (fichiers + `SERVER STARTED`, puis `quit`)
+   - ⏳ M1.8 premier lancement (fichiers + `SERVER STARTED`, puis `quit`) ; détecter « monde existant » ; `ADMIN_PASSWORD` obligatoire si le monde n'existe pas, `-adminusername`/`-adminpassword` à ce seul lancement ; monde existant : `ADMIN_PASSWORD` ignoré avec un message (§4.3.2)
    - ⏳ M1.9 `pzp-console`
-3. ⏳ **M1b — Essai réel anticipé** (on teste le plus tôt possible) : lancement manuel du vrai serveur pour trancher `tini`, F25 (bind sans `-ip`), `-nosteam` vs `-Dzomboid.steam=0`, IP source avec pasta ; **récupérer les fixtures `.ini`/SandboxVars** (aucun fichier existant disponible).
-4. ⏳ **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur les fixtures de M1b ; ajouter un `ruff.toml` (choix de règles explicite) avec le premier fichier Python ; `SaveWorldEveryMinutes=60` par défaut (§4.3.5).
+3. ⏳ **M1b — Essai réel anticipé** (on teste le plus tôt possible) : lancement manuel du vrai serveur pour trancher `tini`, F25 (bind sans `-ip`), F20 (port publié différent du port interne → échec de connexion ?), `-nosteam` vs `-Dzomboid.steam=0`, IP source avec pasta ; **récupérer les fixtures `.ini`/SandboxVars** (aucun fichier existant disponible).
+4. ⏳ **M2 — Config** : `pzp_config.py` (ini/json/sandbox) avec tests sur les fixtures de M1b ; ajouter un `ruff.toml` (choix de règles explicite) avec le premier fichier Python ; `SaveWorldEveryMinutes=60` par défaut (§4.3.5) ; mots de passe (§4.3.2) : avertissement si `Password=` vide, `RCONPassword` généré s'il est vide (sans l'afficher) ; règles `PZ_INI_*` (§4.3.5 : clés réservées, contrôle, masquage `Password`) ; **discuter avec le mainteneur avant de coder** : les `PZ_INI_*` doivent-ils passer par `env.sh` (défaut, validation) ou rester hors de `env_defaults` (noms dynamiques) ?
 5. ⏳ **M3 — Quadlet** : `.container`/`.volume`, doc rootless ; test réel : `systemctl --user stop pzp` → `World saved` dans le log ; connexion Steam **et** `-nosteam` ; `quadlet/pzp.env.example` (toutes les variables commentées, pour `EnvironmentFile=`/`env_file:`) + test : chaque variable de `env_defaults` y figure.
 6. ⏳ **M4 — Sauvegarde/restauration** : `pzp-backup` (RCON `save`, attente, `tar` tolérant au code 1, `.part` puis rename, rotation), timer Quadlet, `pzp-restore`.
 7. ⏳ **M5 — Mods** : pré-téléchargement, normalisation `\`, mode sans Steam (copie vers `/data/mods`, mods à installer à la main par les joueurs).
 8. ⏳ **M6 — Vérification des faits [?]** restants du §2 et mise à jour du tableau.
-9. ⏳ **Phase 2** : collections, MAJ des mods, watchdog, éventuellement panel.
+9. ⏳ **Phase 2** : collections, MAJ des mods, watchdog, éventuellement panel ; **plusieurs mondes simultanés
+   sur une seule installation** (à rediscuter avec le mainteneur, qui n'en voit pas encore l'enjeu) : course sur
+   `ProjectZomboid64.json` (→ options JVM en ligne de commande, F23), MAJ du jeu pendant qu'un autre tourne
+   (→ MAJ explicite, tous serveurs arrêtés), SteamCMD Workshop concurrent ; dès M1/M2, ne pas fermer cette porte
+   (ne pas écrire dans `/opt/pz` au démarrage si possible).
 
 ### Notes de reprise (points ouverts à ne pas oublier)
 
 - Faux serveur : `quit` n'affiche **pas** `World saved` (l'entrypoint doit se fier au code de sortie) ; il ne réécrit pas le `.ini` (F6) ; à compléter en M1.7 si besoin (ex. `save` sans réponse).
 - M1.6 : un processus lancé avec `&` par un bash non interactif ignore SIGINT/SIGQUIT → en tenir compte pour le lancement de la JVM (groupe dédié via `setsid`).
-- M1.4 : les variables secrètes (`*_PASSWORD`, `*_FILE`) devront être déclarées (défaut vide) pour passer le test « every upper-case variable … has a default », ou ce test devra lire aussi la liste de `secrets.sh`.
+- **Documentation utilisateur (README / `docs/operations.md`) — à rappeler au mainteneur dès la fin de M1** :
+  expliquer clairement `ADMIN_PASSWORD` et `ps` (`-adminpassword` lisible dans `ps` → passé seulement
+  à la création du monde ; conséquence : le changer ensuite dans la variable est sans effet) ; les trois
+  mots de passe (§4.3.2) : où chacun vit, comment le changer, secret Podman ; serveur public = `Password=` vide ;
+  `PZ_INI_<Clé>` = écrasement à chaque démarrage, sinon le `.ini` fait foi.
+  Source du texte : commentaire d'`ADMIN_PASSWORD` dans `container/lib/env.sh`.
+- M3 (exemples Quadlet/compose) : montrer **seulement** les secrets Podman (`Secret=pzp-admin,type=env,target=ADMIN_PASSWORD`) ;
+  compose : pas de `*_FILE` → `environment:` en clair, le signaler dans la doc.
+- **M4 — rappeler au mainteneur au début de M4** : `<name>.ini` (`Password=`, `RCONPassword=` en clair,
+  dans `/data/Server/`) part dans les archives de sauvegarde. Rediscuter alors du stockage des
+  mots de passe (exclusion de l'archive ?) ; à défaut, archives en mode 600 + doc.
+- M1.6 : les mots de passe sont dans l'environnement → hérités par la JVM (`/proc/<pid>/environ`, lisible seulement par le même UID, contrairement à `ps`) ; les retirer de l'environnement de la JVM.
+- M1b : vérifier qu'un monde existant démarre sans `-adminpassword` sans rien demander sur stdin, et la commande en jeu qui change le mot de passe admin.
 - `rcon -p <mot de passe>` rend le secret visible dans `ps` : utiliser un fichier de config ou une variable d'environnement pour le healthcheck/backup (à vérifier dans `rcon --help`).
 - La mise à jour automatique de SteamCMD (~42 Mo au build) ne peut pas être vérifiée par checksum : seul le tarball initial l'est.
 
@@ -279,7 +313,7 @@ c'est elle qui permet de reprendre dans une nouvelle session. Légende : ✅ fai
 - **Python** : stdlib uniquement (python3 de Debian), typé, testé avec pytest, `ruff`.
 - **Écriture de fichiers** : toujours atomique (fichier temporaire dans le même dossier + `mv`).
 - **Aucun `chown -R`/`chmod -R`** à l'exécution. Si un droit manque : message explicite avec la commande `podman unshare chown …` à lancer.
-- **Logs** : préfixe `[pzp]`, niveau, horodatage ISO ; ne jamais afficher un secret (sauf la première génération, une fois).
+- **Logs** : préfixe `[pzp]`, niveau, horodatage ISO ; ne jamais afficher un mot de passe, même dans un message d'erreur.
 - **Pas de téléchargement sans checksum** au build ; versions épinglées (`ARG`).
 - Commits : Conventional Commits (`feat:`, `fix:`, `docs:`…), **une seule ligne de quelques mots**, sans corps.
 
