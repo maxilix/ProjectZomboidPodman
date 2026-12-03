@@ -13,3 +13,10 @@ secrets/
 # World data and archives from local test runs
 /data/
 /backups/
+
+# Mods: local copies and work in progress stay out of git,
+# except the modding guide, its docs and the build tools
+/mods/*
+!/mods/CLAUDE.md
+!/mods/docs/
+!/mods/tools/

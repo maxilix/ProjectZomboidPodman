@@ -7,6 +7,8 @@ les bonnes idées de 15 dépôts existants et corrige leurs défauts.
 Les fiches détaillées des dépôts étudiés sont dans `docs/references/`. Lis la fiche concernée
 avant de reprendre une idée ou du code d'un dépôt.
 
+Création de mods Project Zomboid (structure B42, `mod.info`, Workshop, outils) : voir `mods/CLAUDE.md`.
+
 ---
 
 ## 1. Objectif
