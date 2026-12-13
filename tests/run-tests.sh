@@ -17,8 +17,15 @@ else
   echo "bats: no test files"
 fi
 
-if has_files tests/unit 'test_*.py'; then
-  python3 -m pytest -p no:cacheprovider tests/unit || status=1
+# Python tests live next to the code they test: tests/unit for PZP, mods/tools for the mod tools.
+py_test_dirs=()
+for dir in tests/unit mods/tools; do
+  if has_files "$dir" 'test_*.py'; then
+    py_test_dirs+=("$dir")
+  fi
+done
+if ((${#py_test_dirs[@]} > 0)); then
+  python3 -m pytest -p no:cacheprovider -- "${py_test_dirs[@]}" || status=1
 else
   echo "pytest: no test files"
 fi
