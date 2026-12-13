@@ -1,0 +1,37 @@
+# Mods tiers étudiés
+
+Règle (même que `../../CLAUDE.md` §8) : **sans licence libre connue → idées seulement**. Ne jamais copier
+leur code ni leurs assets dans un de nos mods, ne jamais les commiter ni les redistribuer. Les copies
+d'étude dans `mods/<dossier>/` sont exclues de git. Vérifier une licence :
+[game-sources.md](game-sources.md#vérifier-la-licence-dun-mod-tiers).
+
+## Project Zomboid
+
+| Dossier | Auteur | Workshop | Licence (vérifiée le) | Ce qu'on y a appris |
+|---|---|---|---|---|
+| `damnlib`, `KI5trailers` | KI5 / bikinihorst | — | aucune connue | dossiers de version multiples, `poster=preview.png` 512×512, `icon=icon.png` 32×32, tags `registries.lua` |
+| `No more wiggly Vehicle` (`id=drivestraight`) | STHuman (Steam : 이상한잉간) | 3523472206 | aucune : ni fichier, ni mention sur la page, ni dépôt (2026-12-12) | poussée d'alignement par `addImpulse` (idée reprise par Vehicle Snap, code réécrit) ; fonctionne en multi ; `Mod.json` ; poster seulement dans `common/` |
+
+### No more wiggly Vehicle : fonctionnement
+
+Fichier `42.0/media/lua/client/direction.lua`, sur `OnPlayerUpdate` (joueur local conducteur, moteur
+allumé, vitesse ≥ seuil, touche avancer ou régulateur, volant au neutre) :
+1. cap = `atan2(x, -z)` du vecteur avant, en degrés de 0 à 360 ;
+2. cible = multiple de 45° le plus proche ; écart signé par `(cible - cap + 180) % 360 - 180` ;
+3. si |écart| < 5° : impulsion `force × masse × écart × multiplicateur` sur l'axe z, appliquée à 2 m sur
+   le côté → rotation du véhicule.
+
+Correcteur purement proportionnel, **sans amortissement** ni délai après un coup de volant : seuls les
+pneus freinent la rotation, une grande force fait osciller.
+
+## Autres jeux
+
+| Mod | Auteur | Source lue | Licence | Ce qu'on y a appris |
+|---|---|---|---|---|
+| VehicleSnap (Factorio) | Zaflis | dépôt public [metalbass/VehicleSnap](https://github.com/metalbass/VehicleSnap), version 1.18.2 (2020) ; la 2.0.4 exige un compte sur le portail | MIT (portail Factorio) | réécrit directement l'orientation (80 % actuelle + 20 % cible tous les 2 ticks) → approche sans dépassement ni oscillation ; virage détecté par changement d'orientation, délai d'environ 0,1 s ; vitesse minimale, marche arrière comprise |
+
+Piste non vérifiée pour Project Zomboid : `BaseVehicle:setAngles` existe ([java-api.md](java-api.md)), mais
+la vitesse du moteur physique ne tournerait pas avec la carrosserie, et l'effet en multi est inconnu.
+
+À éviter : le dépôt `StationTriumph/factorio-vehicle-snap` (boutons « Download for Windows / macOS » pour un
+mod Lua : profil de faux dépôt diffusant un malware).
