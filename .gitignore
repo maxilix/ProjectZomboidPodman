@@ -15,8 +15,9 @@ secrets/
 /backups/
 
 # Mods: local copies and work in progress stay out of git,
-# except the modding guide, its docs and the build tools
+# except the modding guide, its docs, the build tools and our published mods
 /mods/*
 !/mods/CLAUDE.md
 !/mods/docs/
 !/mods/tools/
+!/mods/VehicleSnap/

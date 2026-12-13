@@ -1,0 +1,9 @@
+name=Vehicle Snap
+id=VehicleSnap
+author=Maxe
+description=Keep your vehicle straight: alignment onto the nearest of 4, 8 or 16 directions.
+modversion=0.1.0
+category=vehicle
+icon=icon.png
+poster=poster.png
+versionMin=42.22

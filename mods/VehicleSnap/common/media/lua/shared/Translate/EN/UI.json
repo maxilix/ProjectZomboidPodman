@@ -1,0 +1,31 @@
+{
+    "UI_VehicleSnap_Title": "Vehicle Snap",
+
+    "UI_VehicleSnap_Enabled": "Enable Vehicle Snap",
+    "UI_VehicleSnap_Enabled_tooltip": "Turns the assist on or off.",
+
+    "UI_VehicleSnap_CruiseControl": "Assist during cruise control",
+    "UI_VehicleSnap_CruiseControl_tooltip": "If checked, the assist works while cruise control is on, without holding the accelerator. If unchecked, it stays off during cruise control.",
+
+    "UI_VehicleSnap_Force": "Alignment force",
+    "UI_VehicleSnap_Force_tooltip": "How hard the assist pushes. High values can make the vehicle wobble.",
+    "UI_VehicleSnap_PushCap": "Push cap (degrees)",
+    "UI_VehicleSnap_PushCap_tooltip": "Further from the target direction than this gap, the assist pushes no harder than at this gap.",
+    "UI_VehicleSnap_MinSpeed": "Minimum speed (km/h)",
+    "UI_VehicleSnap_MinSpeed_tooltip": "The assist only acts at or above this speed (with or without cruise control).",
+    "UI_VehicleSnap_SteerDelay": "Delay after steering (seconds)",
+    "UI_VehicleSnap_SteerDelay_tooltip": "Once you let go of the wheel, the assist waits this long before acting.",
+
+    "UI_VehicleSnap_AlwaysSnap": "Always snap",
+    "UI_VehicleSnap_AlwaysSnap_tooltip": "If checked, the assist always pulls your vehicle toward the nearest of 16 directions, however far off it is. The snap angle and the number of directions are disabled.",
+
+    "UI_VehicleSnap_Angle": "Snap angle (degrees)",
+    "UI_VehicleSnap_Angle_tooltip": "The largest gap from a direction at which the assist still acts.",
+    "UI_VehicleSnap_Directions": "Directions",
+    "UI_VehicleSnap_Directions4": "4 directions",
+    "UI_VehicleSnap_Directions4_tooltip": "The grid axes: north, east, south and west.",
+    "UI_VehicleSnap_Directions8": "8 directions",
+    "UI_VehicleSnap_Directions8_tooltip": "The grid axes and the diagonals.",
+    "UI_VehicleSnap_Directions16": "16 directions",
+    "UI_VehicleSnap_Directions16_tooltip": "The grid axes, the diagonals and the oblique roads."
+}

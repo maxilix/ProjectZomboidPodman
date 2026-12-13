@@ -1,0 +1,17 @@
+Vehicle Snap - credits
+
+Code and texts: Copyright (c) 2026 Maxe, MIT License (see LICENSE).
+The MIT License does not cover the two images below.
+
+common/icon.png and common/poster.png
+  Adapted from "France road sign A4.svg" by Roulex_45, Wikimedia Commons:
+  https://commons.wikimedia.org/wiki/File:France_road_sign_A4.svg
+  License: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
+  https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: icon.png rendered to a 64x64 PNG with a transparent background;
+  poster.png rendered to a 512x512 PNG with a transparent background and the
+  title "VEHICLE SNAP" added (DejaVu Sans Condensed Bold).
+  Both images are shared under the same license, CC BY-SA 3.0.
+
+Idea: the alignment push follows the model of "No more wiggly Vehicle" by STHuman
+(Steam Workshop 3523472206).

@@ -1,0 +1,31 @@
+{
+    "UI_VehicleSnap_Title": "Vehicle Snap",
+
+    "UI_VehicleSnap_Enabled": "Activer Vehicle Snap",
+    "UI_VehicleSnap_Enabled_tooltip": "Active ou désactive l'aide.",
+
+    "UI_VehicleSnap_CruiseControl": "Aide avec le régulateur de vitesse",
+    "UI_VehicleSnap_CruiseControl_tooltip": "Si coché, l'aide fonctionne quand le régulateur de vitesse est actif, sans appuyer sur l'accélérateur. Si décoché, elle reste inactive avec le régulateur.",
+
+    "UI_VehicleSnap_Force": "Force d'alignement",
+    "UI_VehicleSnap_Force_tooltip": "La force avec laquelle l'aide pousse. Une valeur élevée peut faire zigzaguer le véhicule.",
+    "UI_VehicleSnap_PushCap": "Plafond de poussée (degrés)",
+    "UI_VehicleSnap_PushCap_tooltip": "Au-delà de cet écart avec la direction cible, l'aide ne pousse pas plus fort qu'à cet écart.",
+    "UI_VehicleSnap_MinSpeed": "Vitesse minimale (km/h)",
+    "UI_VehicleSnap_MinSpeed_tooltip": "L'aide n'agit qu'à partir de cette vitesse (avec ou sans le régulateur de vitesse).",
+    "UI_VehicleSnap_SteerDelay": "Délai après un coup de volant (secondes)",
+    "UI_VehicleSnap_SteerDelay_tooltip": "Quand vous lâchez le volant, l'aide attend ce délai avant d'agir.",
+
+    "UI_VehicleSnap_AlwaysSnap": "Toujours aligner",
+    "UI_VehicleSnap_AlwaysSnap_tooltip": "Si coché, l'aide ramène toujours le véhicule vers la plus proche des 16 directions, quel que soit l'écart. L'angle d'alignement et le nombre de directions sont désactivés.",
+
+    "UI_VehicleSnap_Angle": "Angle d'alignement (degrés)",
+    "UI_VehicleSnap_Angle_tooltip": "Le plus grand écart avec une direction pour lequel l'aide agit encore.",
+    "UI_VehicleSnap_Directions": "Directions",
+    "UI_VehicleSnap_Directions4": "4 directions",
+    "UI_VehicleSnap_Directions4_tooltip": "Les axes de la grille : nord, est, sud et ouest.",
+    "UI_VehicleSnap_Directions8": "8 directions",
+    "UI_VehicleSnap_Directions8_tooltip": "Les axes de la grille et les diagonales.",
+    "UI_VehicleSnap_Directions16": "16 directions",
+    "UI_VehicleSnap_Directions16_tooltip": "Les axes de la grille, les diagonales et les routes obliques."
+}
