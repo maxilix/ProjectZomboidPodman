@@ -10,6 +10,7 @@ d'étude dans `mods/<dossier>/` sont exclues de git. Vérifier une licence :
 | Dossier | Auteur | Workshop | Licence (vérifiée le) | Ce qu'on y a appris |
 |---|---|---|---|---|
 | `damnlib`, `KI5trailers` | KI5 / bikinihorst | — | aucune connue | dossiers de version multiples, `poster=preview.png` 512×512, `icon=icon.png` 32×32, tags `registries.lua` |
+| `KI5/<id>/` (119 mods, dont `damnlib` et `KI5trailers` à jour) | KI5 / bikinihorst | collection 2490220997 (92 items, tous « Build 42 », téléchargés le 2026-12-13 par SteamCMD anonyme) | aucune connue | — (pas encore étudiés) |
 | `No more wiggly Vehicle` (`id=drivestraight`) | STHuman (Steam : 이상한잉간) | 3523472206 | aucune : ni fichier, ni mention sur la page, ni dépôt (2026-12-12) | poussée d'alignement par `addImpulse` (idée reprise par Vehicle Snap, code réécrit) ; fonctionne en multi ; `Mod.json` ; poster seulement dans `common/` |
 
 ### No more wiggly Vehicle : fonctionnement
