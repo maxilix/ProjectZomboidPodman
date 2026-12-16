@@ -13,8 +13,15 @@ version de référence : [README.md](README.md).
   `Recipes.json`, `Sandbox.json`… [J]. Le vanilla a aussi `language.json` (`version`, `language_name`) [J].
 - Codes de langue : noms des dossiers de `<jeu>/media/lua/shared/Translate/` (`EN`, `FR`, `DE`, `PTBR`…) [J].
 - Encodage : **UTF-8 sans BOM**, accents écrits tels quels (comme `Translate/FR/` du vanilla) [J].
-- [?] Repli quand une clé manque dans la langue du joueur (vers `EN` ?) : non vérifié. En attendant, toute
-  clé d'une langue doit exister dans les autres.
+- **Seuls les `.json` sont lus** : le `Translator` ne cherche que `%s/media/lua/shared/Translate/%s/%s.json`,
+  aucun chemin `.txt` dans la classe [J : `zombie.core.Translator`, 42.23.0, bytecode]. Les anciens fichiers
+  B41 `<Domaine>_<LANG>.txt` encore livrés par des mods (W900, tsarslib) sont donc **ignorés**.
+- **Repli vers la langue par défaut** : `forLanguageStack` empile la langue du joueur, sa langue de base
+  (`Language.base()`, ex. `ES_MX` → `ES`), puis la langue par défaut (`getDefaultLanguage()`), et les charge
+  dans l'ordre inverse : la langue du joueur écrase l'anglais clé par clé [J : `zombie.core.Translator`,
+  42.23.0, bytecode] — **[?]** que la langue par défaut soit bien `EN` (`Languages.getDefaultLanguage`, non lu).
+  Une clé absente partout (y compris en `EN`) s'affiche telle quelle (nom de la clé) [C].
+- Conséquence : toute clé doit exister en **`EN`** ; une autre langue peut être incomplète.
 
 ## Nom et description du mod
 

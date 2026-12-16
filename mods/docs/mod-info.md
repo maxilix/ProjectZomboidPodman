@@ -18,7 +18,7 @@ Format : une clé par ligne, `clé=valeur`, sans espaces autour de `=`. Clés re
 | `category=` | catégorie : filtre de la liste des mods **et** icône par défaut | `map` → `Item_Map`, `vehicle` → `Item_CarTire` (pneu), `features` → `Item_ElectronicsScrap`, `modpack` → `Item_SewingBox`, vide → aucune [J : `ModSelectorModel.lua` l. 5-10 et 73] |
 | `url=` | lien | |
 | `require=` | dépendances, séparées par `,` | B42 : `require=\damnlib` (antislash, F9 de `../../CLAUDE.md`) [O][C] |
-| `incompatible=` | mods incompatibles, séparés par `,` | |
+| `incompatible=` | mods incompatibles, séparés par `,` | antislash facultatif (retiré à la lecture) [J : `ChooseGameInfo.readModInfoAux`, 42.23.0, bytecode] ; **contrôlé seulement par le menu Mods** : relation symétrique, un mod incompatible avec un mod actif ne peut pas être activé, infobulle « Incompatible avec : » [J : `client/OptionScreens/ModSelector/ModSelectorModel.lua`, `refreshMods`, `forceActivateMods`] ; aucun code Java n'appelle `getIncompatible()` (recherche dans le jar 42.23.0) → **pas de contrôle** pour une liste imposée par le serveur (`Mods=` du `.ini`) ni pour une partie chargée [J] |
 | `loadModAfter=` / `loadModBefore=` | ordre de chargement | [?] effet exact sur le tri |
 | `versionMin=` / `versionMax=` | bornes de version du jeu | format `42.13.0` ou `42.13` ; message `invalid versionMin:` si mal formé [J] |
 | `pack=` | pack de textures | `pack= line requires a file name` ; option `type=` [J] |

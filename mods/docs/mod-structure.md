@@ -31,7 +31,15 @@ de référence : [README.md](README.md).
   ([?] `42/` seul est cité par des guides [C], non vérifié en 42.22).
 - Fichiers à la racine du mod (`mod.info`, `media/`, `preview.png`) dans damnlib/KI5trailers : ancienne
   disposition B41 conservée pour la compatibilité [O][C].
-- Fusion `common/` + version : en cas de fichier présent aux deux endroits, lequel gagne ? **[?]**
+- Fusion `common/` + version : en cas de fichier présent aux deux endroits, lequel gagne ? **[?]** Le jeu le
+  signale dans `console.txt` : `mod "tsarslib" overrides media/lua/client/commontemplates/isui/iscommonmenu.lua`
+  (fichier présent dans `common/` et `42.23/` de tsarslib) [J : 42.23.0] — probablement le dossier de version.
+- **Même chemin dans deux mods** : un seul fichier est gardé, le journal l'annonce (`mod "<id>" overrides
+  <chemin>`) ; vu avec W900 qui remplace `lua/shared/TsarSpawnList.lua` et
+  `mapszones/Muldraugh, KY/tsarzones.lua` de tsarslib, chargé avant lui [J : `console.txt`, 42.23.0] —
+  **[?]** le mod chargé en dernier gagne (déduit, non lu dans le code). Les traductions `.json` font exception :
+  le `Translator` lit chaque mod séparément et fusionne les clés [J : `Translator.tryFillMapFromMods`]. Ne jamais
+  nommer un fichier comme celui d'une dépendance sans le vouloir.
 
 ## Repli vers `common/`
 
