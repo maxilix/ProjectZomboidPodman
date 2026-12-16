@@ -1,7 +1,8 @@
 # Vehicle Snap
 
 Mod du dépôt : [`mods/VehicleSnap/`](../VehicleSnap/). Inspiré de No more wiggly Vehicle (idée seulement,
-code réécrit : [third-party-mods.md](third-party-mods.md)). Décisions du mainteneur des 2026-12-12 et
+code réécrit : [third-party-mods.md](third-party-mods.md) ; analyse comparée :
+[VehicleSnap-vs-wiggly.md](VehicleSnap-vs-wiggly.md)). Décisions du mainteneur des 2026-12-12 et
 2026-12-13. Marques : [README.md](README.md).
 
 ## Cadre

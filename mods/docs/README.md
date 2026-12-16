@@ -30,7 +30,11 @@ Pas de page vide : une rubrique sans contenu vérifié renvoie seulement vers la
 | Mapping, XML | — | non couverts : [PZ-API-Docs](https://pz-wiki-modding.github.io/PZ-API-Docs/) |
 | Méthode | [game-sources.md](game-sources.md) | lire le jeu installé (`media/`, jar, bytecode), vérifier une licence |
 | | [third-party-mods.md](third-party-mods.md) | mods tiers étudiés et leurs licences |
+| Bibliothèques tierces | [tsarslib.md](tsarslib.md) | Tsar's Common Library (dépendance de W900) : structure, rôle, qualité, API |
+| | [damnlib.md](damnlib.md) | that DAMN Library et damnlibGlass (KI5) : structure, rôle, qualité, sécurité multijoueur |
 | Nos mods | [VehicleSnap.md](VehicleSnap.md) | conception, décisions et essais de Vehicle Snap |
+| | [VehicleSnap-vs-wiggly.md](VehicleSnap-vs-wiggly.md) | analyse comparée de Vehicle Snap et No more wiggly Vehicle (structure, physique, conditions, qualité) |
+| Nos mods | [rSemiTruckMaxePatch.md](rSemiTruckMaxePatch.md) | variante personnelle de W900 (hors git) : différences avec l'original, état |
 
 Outils : [`../tools/`](../tools/README.md).
 
