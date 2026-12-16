@@ -26,6 +26,10 @@ coder ; ce fichier ne garde que l'organisation, les consignes et l'état des mod
 - Mods tiers présents pour étude : **pas de licence libre connue → idées seulement**, ne jamais copier
   leur code ni leurs assets, ne jamais les commiter ni les redistribuer (même règle que `../CLAUDE.md` §8).
   Liste, licences et ce qu'on en a appris : [docs/third-party-mods.md](docs/third-party-mods.md).
+- **Exception (décision mainteneur, 2026-12-14)** : `mods/rSemiTruckMaxePatch/` est une copie complète du
+  code et des assets de W900 Semi-Truck (sans licence), autorisée pour un **usage personnel uniquement** :
+  on peut la modifier librement, mais **jamais** la commiter (le dépôt est sur GitHub), la publier sur le
+  Workshop ni la redistribuer.
 
 ---
 
@@ -53,6 +57,10 @@ coder ; ce fichier ne garde que l'organisation, les consignes et l'état des mod
   `docs/<id>.md`.
 - Code, commentaires, clés de traduction et identifiants en **anglais** ; traductions `EN` obligatoires,
   `FR` souhaitée (règles : [docs/translations.md](docs/translations.md)).
+- **Tout texte affiché au joueur passe par une clé de traduction** (`getText`), avec au moins sa valeur `EN` ;
+  aucun texte d'interface écrit en dur, même en anglais (décision mainteneur, 2026-12-14). Le texte de
+  **débogage** (journaux, `print`, messages d'erreur pour le développeur) est **obligatoirement en anglais**
+  et peut rester écrit en dur.
 - Outils de `mods/tools/` : mêmes conventions que `../container/` (bash `set -Eeuo pipefail` + shellcheck,
   Python stdlib typé + ruff/mypy, tests pytest à côté du code), écriture atomique, contrôlés par
   `make lint`/`make test`. Ne garder que des outils réellement utiles ; les essais jetables restent dans le
@@ -71,3 +79,4 @@ Mettre à jour à chaque étape. Légende : ✅ fait, 🔄 en cours, ⏳ à fair
 | Mod | Dossier | État | Documentation |
 |---|---|---|---|
 | **Vehicle Snap** | `mods/VehicleSnap/` | 🔄 v0.1.0, validé en jeu (solo, 2026-12-13) ; Workshop ⏳ (pas pour l'instant) | [docs/VehicleSnap.md](docs/VehicleSnap.md) |
+| **W900 Semi-Truck MaxePatch** (usage personnel, hors git) | `mods/rSemiTruckMaxePatch/` | 🔄 copie fidèle de W900 1.74 sans Oshkosh (2026-12-14) ; pas encore testée en jeu | [docs/rSemiTruckMaxePatch.md](docs/rSemiTruckMaxePatch.md) |

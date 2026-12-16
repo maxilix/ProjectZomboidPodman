@@ -38,3 +38,30 @@ Citer le résultat avec la classe, la méthode et la version : [J : `ChooseGameI
   `curl -X POST https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/ --data-urlencode itemcount=1 --data-urlencode 'publishedfileids[0]=<id>'`
   (titre, créateur, dates, description, `banned`).
 - Sans licence : tous droits réservés → idées seulement ([third-party-mods.md](third-party-mods.md)).
+
+### Règles de TIS et niveaux de permission
+
+**Modding Policy de TIS** (<https://projectzomboid.com/blog/modding-policy/>, « Last Updated: 04/10/2022 ») ;
+HTTP 403 pour les outils : texte lu le 2026-12-15 dans une copie de la page faite par le mainteneur. Points utiles :
+- §3.1 : l'auteur possède son mod (« You own mods that you create ») ; §3.2 : il accorde à TIS une licence large,
+  **pas aux autres joueurs** ; citation reprise des règles de Valve : seul l'auteur peut autoriser l'usage de son
+  travail (« They and they alone can give you permission to use their work »).
+- §1.1.2 : reprendre des assets ou du code d'un autre mod exige sa permission.
+- **§4.1 : « Modification of other users' workshop submissions is allowed under personal use, but you are NOT
+  allowed to submit work that is not your own, without permission of the mod owner. »** → modifier pour soi :
+  toléré par TIS ; publier : jamais sans permission.
+- §7.1.3 : un pack de mods **privé** (usage personnel, non téléchargeable) n'a pas besoin de permission ; dès qu'il
+  est accessible au public, ou en « Unlisted » (§7.1.2), il en faut une pour chaque mod. Une **collection** Workshop
+  est l'alternative conseillée (§7.1.1).
+- §8 (mods abandonnés ou cassés) : prévenir la modération Steam de PZ, avoir tout tenté pour joindre l'auteur,
+  **respecter ses consignes** s'il a interdit la reprise ou le ré-upload, lui laisser tout le crédit.
+
+**Niveaux de permission du forum TIS** (topic 2530 « Mod Permissions », lien cité par damnlib ; HTTP 403 :
+connu seulement par les extraits des résultats de recherche, 2026-12-15, [C]). Ils s'adressent aux autres modders, pas à TIS :
+- **On Lockdown** (`p=36479`) : « This mod cannot be modified by anyone else, for anything else, at all, ever. Even
+  if the user disappears… »
+- **Ask for permission** (`p=36478`) : extension seulement avec l'accord exprès de l'auteur ; sans réponse, traiter
+  le mod comme « On Lockdown ».
+- **Credit Where It's Due** : niveau **par défaut** d'un mod sans permission déclarée : extensible par tous, avec
+  crédit dans les fichiers du mod. [?] Ce défaut du forum n'est pas repris par la Modding Policy (§3, §4.1) ni par
+  le droit d'auteur : on garde notre règle « sans licence = idées seulement ».
