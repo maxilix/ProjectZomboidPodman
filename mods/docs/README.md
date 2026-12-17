@@ -21,7 +21,7 @@ Pas de page vide : une rubrique sans contenu vérifié renvoie seulement vers la
 | Fabriquer un mod | [mod-structure.md](mod-structure.md) | dossiers B42 (`42.x/`, `common/`), repli vers `common/`, contenu de `media/` |
 | | [mod-info.md](mod-info.md) | clés de `mod.info`, règles de l'`id`, icône et poster |
 | | [workshop.md](workshop.md) | emplacements des mods, disposition Workshop, serveur |
-| Lua | [lua.md](lua.md) | ordre de chargement, événements, ce que Lua peut appeler |
+| Lua | [lua.md](lua.md) | ordre de chargement, événements, ce que Lua peut appeler, écrire des fichiers (`ModStorage`) |
 | | [mod-options.md](mod-options.md) | options joueur `PZAPI.ModOptions` : grisage, infobulles |
 | | [sandbox-options.md](sandbox-options.md) | options serveur `sandbox-options.txt` |
 | Scripts | [scripts.md](scripts.md) | recettes, tags d'objets (peu couvert : voir PZ-API-Docs) |
@@ -32,6 +32,7 @@ Pas de page vide : une rubrique sans contenu vérifié renvoie seulement vers la
 | | [third-party-mods.md](third-party-mods.md) | mods tiers étudiés et leurs licences |
 | Bibliothèques tierces | [tsarslib.md](tsarslib.md) | Tsar's Common Library (dépendance de W900) : structure, rôle, qualité, API |
 | | [damnlib.md](damnlib.md) | that DAMN Library et damnlibGlass (KI5) : structure, rôle, qualité, sécurité multijoueur |
+| Autres mods tiers | [PZ_Pulse.md](PZ_Pulse.md) | PZ Pulse : tableau de bord web du personnage, export par fichiers (`ModStorage`), API d'extension |
 | Nos mods | [VehicleSnap.md](VehicleSnap.md) | conception, décisions et essais de Vehicle Snap |
 | | [VehicleSnap-vs-wiggly.md](VehicleSnap-vs-wiggly.md) | analyse comparée de Vehicle Snap et No more wiggly Vehicle (structure, physique, conditions, qualité) |
 | Nos mods | [rSemiTruckMaxePatch.md](rSemiTruckMaxePatch.md) | variante personnelle de W900 (hors git) : différences avec l'original, état |

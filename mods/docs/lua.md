@@ -39,6 +39,26 @@ Inscription : `Events.OnPlayerUpdate.Add(fonction)`.
   `../tools/pzclass.py methods <classe>` ([game-sources.md](game-sources.md)).
 - Classes vérifiées : [java-api.md](java-api.md).
 
+## Écrire des fichiers
+
+- **Depuis 42.23 : `getModStorage()`** rend un objet `zombie.Lua.ModStorage` propre au mod appelant, avec
+  `writer(nom)`, `appender(nom)`, `reader(nom)`, `dataOutput`, `dataInput`, `exists`, `delete`, `list` [J :
+  `../tools/pzclass.py methods zombie.Lua.ModStorage`, 42.23.0].
+- Le mod est déduit de la **pile d'appels** (« No calling mod found in stack ») ; `getModStorage("<id>")`
+  refuse un mod qui n'est pas sur la pile (« … may not use the storage of mod %s, which is not on the call
+  stack ») [J : chaînes du bytecode].
+- Extensions **refusées** (« Forbidden storage file name ») : `exe com bat cmd msi scr pif lnk reg dll ps1 vbs
+  vbe js jse wsf wsh jar sh command app dylib so` [J : chaînes du bytecode, liste peut-être incomplète]. Un
+  `.txt`, `.json` ou `.ini` passe.
+- Dossier : `Zomboid/mod_storage/<id du mod en minuscules>/` [O : PZ Pulse] ; on y voit déjà `damnlib/` et
+  `tsarslib/` (en Flatpak : `~/.var/app/com.valvesoftware.Steam/Zomboid/mod_storage/`) [J].
+- `getFileWriter` existe toujours, mais renvoie vers `writer(name) or appender(name)` [J : chaînes du
+  bytecode] ; d'après PZ Pulse, son écriture est redirigée vers `mod_storage/` en 42.23 [O]. Avant 42.23,
+  `getFileWriter` écrivait sous `Zomboid/Lua/` et n'acceptait que `ini cfg txt log` [O, non vérifiable avec
+  42.23].
+- Pour qu'un mod fonctionne aussi avant 42.23 : tester `type(getModStorage) == "function"` plutôt que le
+  numéro de version [O : PZ Pulse, [PZ_Pulse.md](PZ_Pulse.md)].
+
 ## Écran partagé et multijoueur
 
 - Jusqu'à 4 joueurs locaux (écran partagé) : `player:getPlayerNum()` donne 0 à 3 ; garder l'état d'un mod

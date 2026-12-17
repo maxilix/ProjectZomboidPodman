@@ -23,6 +23,15 @@ version de référence : [README.md](README.md).
   Une clé absente partout (y compris en `EN`) s'affiche telle quelle (nom de la clé) [C].
 - Conséquence : toute clé doit exister en **`EN`** ; une autre langue peut être incomplète.
 
+### Langue de test STREW
+
+Le jeu livre une pseudo-langue **`STREW`** (`language_name` : « Strewberrie ») : 44 fichiers, les mêmes
+domaines que `EN`, où chaque mot est remplacé par « Strewberrie » (les mots courts comme `the`, `a`, et la
+ponctuation restent) [J : `<jeu>/media/lua/shared/Translate/STREW/`, 42.23.0]. Elle sert à repérer les textes
+**qui ne passent pas par la traduction** : tout ce qui reste lisible en anglais est écrit en dur. Le mod PZ
+Pulse fournit sa propre traduction STREW pour cette raison [O]. **[?]** si elle est choisissable dans les
+options du jeu sans mode debug (rien de particulier vu dans `zombie.core.Translator`).
+
 ## Nom et description du mod
 
 `Translate/<LANG>/Mod.json` avec les clés `name` et `description` [O : No more wiggly Vehicle] ; le
