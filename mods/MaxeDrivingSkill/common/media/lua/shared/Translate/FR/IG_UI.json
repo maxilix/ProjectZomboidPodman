@@ -1,0 +1,5 @@
+{
+    "IGUI_perks_Driving": "Conduite",
+    "IGUI_perks_Driving_Description": "Améliore la conduite des véhicules et réduit l'usure et les dégâts en cas d'accident.",
+    "IGUI_MaxeDrivingSkill_Conflict": "Driving Skill est désactivé : il ne peut pas fonctionner avec %1. Désactivez l'un des deux mods."
+}

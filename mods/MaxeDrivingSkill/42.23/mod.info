@@ -1,0 +1,8 @@
+name=Driving Skill
+id=MaxeDrivingSkill
+author=Maxe
+description=A Driving skill, trained like Running, that changes how each driver handles any vehicle.
+modversion=0.1.0
+category=vehicle
+incompatible=\DrivingSkill,\B4213DrivingSkill
+versionMin=42.23

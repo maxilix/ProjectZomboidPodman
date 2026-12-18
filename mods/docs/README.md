@@ -33,8 +33,10 @@ Pas de page vide : une rubrique sans contenu vérifié renvoie seulement vers la
 | Bibliothèques tierces | [tsarslib.md](tsarslib.md) | Tsar's Common Library (dépendance de W900) : structure, rôle, qualité, API |
 | | [damnlib.md](damnlib.md) | that DAMN Library et damnlibGlass (KI5) : structure, rôle, qualité, sécurité multijoueur |
 | Autres mods tiers | [PZ_Pulse.md](PZ_Pulse.md) | PZ Pulse : tableau de bord web du personnage, export par fichiers (`ModStorage`), API d'extension |
+| | [DrivingSkill.md](DrivingSkill.md) | Driving Skill et son portage 42.13 : perk de mod, bonus de véhicule, bugs, multijoueur, équilibre |
 | Nos mods | [VehicleSnap.md](VehicleSnap.md) | conception, décisions et essais de Vehicle Snap |
 | | [VehicleSnap-vs-wiggly.md](VehicleSnap-vs-wiggly.md) | analyse comparée de Vehicle Snap et No more wiggly Vehicle (structure, physique, conditions, qualité) |
+| | [MaxeDrivingSkill.md](MaxeDrivingSkill.md) | Driving Skill : conception (compétence calquée sur Running, table des effets, client/serveur), tests solo et multi |
 | Nos mods | [rSemiTruckMaxePatch.md](rSemiTruckMaxePatch.md) | variante personnelle de W900 (hors git) : différences avec l'original, état |
 
 Outils : [`../tools/`](../tools/README.md).

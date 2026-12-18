@@ -79,4 +79,5 @@ Mettre à jour à chaque étape. Légende : ✅ fait, 🔄 en cours, ⏳ à fair
 | Mod | Dossier | État | Documentation |
 |---|---|---|---|
 | **Vehicle Snap** | `mods/VehicleSnap/` | 🔄 v0.1.0, validé en jeu (solo, 2026-12-13) ; Workshop ⏳ (pas pour l'instant) | [docs/VehicleSnap.md](docs/VehicleSnap.md) |
+| **Driving Skill** (`id=MaxeDrivingSkill`) | `mods/MaxeDrivingSkill/` (suivi par git) | 🔄 étape 1 écrite (1a données, 1b configuration/journal, 1c XP + exclusion, 2026-12-18) ; S1 ✅, S2 ✅ sauf la partie « Multiplicateur de conduite » (global décoché) ; **prochaine séance** : finir S2, puis S3 (exclusion), puis étape 2 ; tests solo d'abord, multi reportés | [docs/MaxeDrivingSkill.md](docs/MaxeDrivingSkill.md) |
 | **W900 Semi-Truck MaxePatch** (usage personnel, hors git) | `mods/rSemiTruckMaxePatch/` | 🔄 copie fidèle de W900 1.74 sans Oshkosh (2026-12-14) ; pas encore testée en jeu | [docs/rSemiTruckMaxePatch.md](docs/rSemiTruckMaxePatch.md) |

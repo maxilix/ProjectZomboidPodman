@@ -1,0 +1,4 @@
+{
+    "Sandbox_MaxeDrivingSkill_Multiplier": "Driving Multiplier",
+    "Sandbox_MaxeDrivingSkill_Multiplier_tooltip": "Rate at which Driving skill levels up. Used only when the global XP multiplier is off."
+}

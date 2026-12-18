@@ -1,0 +1,11 @@
+VERSION = 1,
+
+/* Required for a mod skill: with the global XP multiplier off, the game reads
+   MultiplierConfig.<skill> without checking that it exists. Same bounds as vanilla.
+   page = Character: the vanilla page that holds the XP multipliers; the sandbox screen appends a mod option
+   to the vanilla page of the same name, here right after the vanilla multipliers. */
+option MultiplierConfig.Driving
+{
+	type = double, min = 0.0, max = 1000.0, default = 1.0,
+	page = Character, translation = MaxeDrivingSkill_Multiplier,
+}

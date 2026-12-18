@@ -1,0 +1,5 @@
+{
+    "IGUI_perks_Driving": "Driving",
+    "IGUI_perks_Driving_Description": "Improves vehicle handling and reduces wear and damage in crashes.",
+    "IGUI_MaxeDrivingSkill_Conflict": "Driving Skill is disabled: it cannot run together with %1. Deactivate one of the two mods."
+}

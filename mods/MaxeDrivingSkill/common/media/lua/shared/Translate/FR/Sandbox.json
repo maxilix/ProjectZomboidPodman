@@ -1,0 +1,4 @@
+{
+    "Sandbox_MaxeDrivingSkill_Multiplier": "Multiplicateur de conduite",
+    "Sandbox_MaxeDrivingSkill_Multiplier_tooltip": "Vitesse de gain d'expérience pour la conduite. Utilisé seulement quand le multiplicateur d'EXP global est désactivé."
+}
