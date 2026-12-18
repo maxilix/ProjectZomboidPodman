@@ -246,6 +246,31 @@ lettres `äöüß` et par une comparaison des mots des identifiants avec le dict
   `IGUI_VehiclePart750FuelTank`, anciennes recettes PTBR) : inutilisées ou restes, sans effet pour un joueur
   anglais.
 
+## Échelle par rapport au réel (2026-12-17, jeu 42.23.0)
+
+Méthode : maillage `Body_mesh` des FBX × `scale` 0.01 du modèle × `scale` 1.14 du véhicule (règle dans
+[scripts.md](scripts.md)), repères pris sur les sommets extrêmes ; positions des roues tirées du script
+(`template_rSemiTruck.txt`, × 1.14). L'avant du maillage est côté z négatif (axe inversé au chargement).
+Tableau complet : `mods/vehicles_dimensions.csv` (hors git).
+
+| Cote | En jeu | Réel | Rapport |
+|---|---|---|---|
+| Pare-chocs → arrière de cabine (BBC), Day Cab | 2,85 m (paroi arrière nette, toutes hauteurs) | W900L 130 in = 3,30 m (brochure) ; W900B 3,086 m (manuel carrossier 2012) | 0,86 / 0,92 |
+| Pare-chocs → essieu avant | 0,73 m | W900B 0,80 m | 0,92 |
+| Essieu avant → arrière de cabine | 2,12 m | W900B 2,286 m | 0,93 |
+| Largeur de cabine (au-dessus des rétroviseurs) | 1,62 m | W900B 1,834 m | 0,88 |
+| Écart des essieux arrière | 1,18 m | W900B 1,321 m | 0,90 |
+| Longueur hors tout, Flat Top | 7,22 m | un exemple : W900 1985 flat-top, empattement 240 in, 28 ft (annonce, non vérifiée) | 0,85 |
+
+- Le tracteur est à la **même échelle que les voitures vanilla** (0,85–0,95) : le rapport 1,01 d'abord calculé
+  venait d'une longueur réelle mal choisie (maximum de la plage Wikipédia « 160-280 in », qui ne peut pas être
+  une longueur hors tout). Les remorques du mod sont plus réduites (0,66–0,87), le conteneur à 0,91.
+- Flat Top et Day Cab ont le même avant ; la couchette ajoute 0,93 m. Empattement en jeu 5,15 m (203 in),
+  dans la plage du manuel (181–331 in).
+- Les cotes réelles du W900L (porte-à-faux, essieu-cabine, largeur) ne sont que sur les plans du manuel
+  carrossier Kenworth, dont le PDF refuse les accès automatisés (403) : comparaison au W900B à défaut. [?] Le
+  mod imite-t-il un W900L ou un W900B : non tranché (capot plus long de 10 in sur le L).
+
 ## À faire
 
 Retours du premier essai en jeu (mainteneur, 2026-12-14, jeu **42.23.0**, mode debug, solo) et points
