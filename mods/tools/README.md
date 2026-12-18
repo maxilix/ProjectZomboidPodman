@@ -40,3 +40,26 @@ Sans JDK (la machine n'a que des JRE). Lit directement `projectzomboid.jar`.
 - Hypothèses marquées `UNVERIFIED` dans le code (modèle ou véhicule défini deux fois, suffixe
   `mechanicType` des pièces, motif `part Seat*`).
 - Tests : `test_pzvehicles.py` (jeu et mods factices dans `tmp_path`).
+
+## `pzvehicle3d.py` + `pzvehicle3d_blender.py` : aperçu 3D texturé d'un véhicule
+
+Assemble un véhicule de mod (carrosserie, pièces, roues) avec ses textures, d'après ses scripts, en un
+`.glb` qu'on peut ouvrir dans VSCodium (extension « 3D Mesh Viewer ») ou dans Blender, plus deux rendus PNG.
+
+```
+./pzvehicle3d.py ../KI5/87fordB700/42.20/media/scripts/vehicles 87fordB700school   # liste des pièces
+blender -b --factory-startup --python pzvehicle3d_blender.py -- \
+    ../KI5/87fordB700 ../KI5/87fordB700/42.20/media/scripts/vehicles 87fordB700school ../87fordB700school.glb
+```
+
+- `pzscript.py` lit les scripts ; `pzvehicle3d.py` résout les pièces (modèles des `template` du mod, pièces
+  du véhicule, roues des blocs `wheel`) ; `--full` ajoute les pièces optionnelles (blindage, galerie,
+  aileron : liste de mots-clés, car KI5 les choisit en Lua au moment de l'apparition).
+- Placement : règle de [`../docs/scripts.md`](../docs/scripts.md) (éditeur de véhicules, 42.23), validée
+  sur le KI5 Ford B700 et la 63 Beetle. FBX et PNG cherchés dans le mod puis dans les mods voisins
+  (bibliothèques comme damnlib) ; FBX ASCII convertis par la commande `assimp` (à installer).
+- Limites : seulement les modèles définis dans le mod (pas les pièces du jeu de base, ni les véhicules
+  vanilla en `template!`) ; seulement la texture de base (ni rouille, ni dégâts, ni masque) ; vitres à
+  opacité fixe ; `rotate` ignoré (avertissement).
+- Tests : `test_pzvehicle3d.py` (script factice, sans jeu ni Blender) ; la partie Blender se vérifie à la
+  main sur un vrai mod.
